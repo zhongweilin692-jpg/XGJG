@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台 v2.8</title>
+  <title>OZON 定价匹配与同步工作台 v3.1</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v2.8</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.1</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -793,7 +793,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v2.8</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.1</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -801,7 +801,19 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v2.8（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.1（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">精简店铺下拉框显示格式：移除 ID 后缀，直接展示为「店铺名 · 商品数件」（如 <code>OZ-ATSP · 2528件</code>）。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v3.0</strong></div>
+          <p class="text-slate-700">稳定性全面加固：新增 API 超时控制（30s AbortController）与 429/5xx 指数退避自动重试（最多 3 次）；新增任务互斥锁防止重复点击并发冲突；新增 IndexedDB 串行写入队列与空间溢出提示；新增全局异常捕获并自动收起卡住的进度条；修复店铺下拉框与顶部标签显示易混淆问题，并保留分阶段极速加载优化。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v2.9</strong></div>
+          <p class="text-slate-700">修复店铺下拉框与顶部标签容易混淆的问题（下拉框改为清晰标注「店铺名 · 商品数 · ID:Client-Id」）；大幅优化 10 万+ 商品 / 47 万+ SKU 下的刷新加载与操作速度：启动时不再同步解析原始超大 .xlsx 文件（改为按需懒加载），分阶段异步读取 IndexedDB，并拆分元数据/定价表/商品数据的增量保存。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v2.8</strong></div>
           <p class="text-slate-700">拉取商品与价格默认仅识别「销售中」（<code>visibility: IN_SALE</code>），过滤下架/归档商品并进一步提升拉取速度；顶部新增「检查更新」按钮，检测到线上部署新版本时自动亮起小红点提示刷新升级。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -847,7 +859,23 @@
     (function () {
       'use strict';
 
-      const APP_VERSION = '2.8';
+      // Global stability guard: never freeze UI on unexpected async errors
+      window.addEventListener('error', (ev) => {
+        try {
+          const msg = ev?.message || '未知脚本错误';
+          if (typeof updateProgress === 'function') updateProgress(false);
+          if (typeof addLog === 'function') addLog('error', '系统异常拦截', msg);
+        } catch (e) {}
+      });
+      window.addEventListener('unhandledrejection', (ev) => {
+        try {
+          const reason = ev?.reason?.message || String(ev?.reason || '未知异步异常');
+          if (typeof updateProgress === 'function') updateProgress(false);
+          if (typeof addLog === 'function') addLog('error', '异步异常拦截', reason);
+        } catch (e) {}
+      });
+
+      const APP_VERSION = '3.1';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -865,6 +893,7 @@
 
       const state = {
         activeTab: 'workbench',
+        isJobRunning: false,
         concurrency: 4,
         mapping: { ...DEFAULT_MAPPING },
         rawWorkbook: null,
@@ -938,7 +967,13 @@
             const tx = idbHandle.transaction(IDB_STORE, 'readwrite');
             tx.objectStore(IDB_STORE).put(val, key);
             tx.oncomplete = () => resolve(true);
-            tx.onerror = () => resolve(false);
+            tx.onerror = (ev) => {
+              const errName = ev?.target?.error?.name || '';
+              if (errName === 'QuotaExceededError') {
+                showToast('浏览器本地存储空间已满，建议清理不再使用的旧店铺数据', 'warning');
+              }
+              resolve(false);
+            };
           } catch (e) {
             resolve(false);
           }
@@ -946,16 +981,36 @@
       }
 
       let persistTimer = null;
-      function scheduleSave(immediate = false) {
+      let dirtyPricing = false;
+      let dirtyProducts = false;
+      let dirtyPromoHist = false;
+
+      function markDirty(what = 'all') {
+        if (what === 'all' || what === 'pricing') dirtyPricing = true;
+        if (what === 'all' || what === 'products') dirtyProducts = true;
+        if (what === 'all' || what === 'promo') dirtyPromoHist = true;
+      }
+
+      function scheduleSave(immediate = false, scope = '') {
+        if (scope) markDirty(scope);
         if (persistTimer) clearTimeout(persistTimer);
         if (immediate) {
-          persistAll();
+          persistAll(false);
         } else {
-          persistTimer = setTimeout(persistAll, 250);
+          persistTimer = setTimeout(() => persistAll(false), 300);
         }
       }
 
-      async function persistAll() {
+      let isPersisting = false;
+      let pendingPersist = false;
+      async function persistAll(forceAll = false) {
+        if (forceAll) markDirty('all');
+        if (isPersisting) {
+          pendingPersist = true;
+          return;
+        }
+        isPersisting = true;
+        try {
         const cleanStores = state.stores.map(s => ({
           id: s.id, name: s.name, clientId: s.clientId, apiKey: s.apiKey,
           currency: s.currency, status: s.status, lastFetchAt: s.lastFetchAt || ''
@@ -980,37 +1035,54 @@
             stores: cleanStores,
             logs: state.logs.slice(0, 150)
           });
-          await idbSet('pricingRows', state.pricingRows);
-          await idbSet('productsByStore', state.productsByStore);
-          await idbSet('promoHistoryByStore', state.promoHistoryByStore);
+          if (dirtyPricing) {
+            dirtyPricing = false;
+            await idbSet('pricingRows', state.pricingRows);
+          }
+          if (dirtyProducts) {
+            dirtyProducts = false;
+            await idbSet('productsByStore', state.productsByStore);
+          }
+          if (dirtyPromoHist) {
+            dirtyPromoHist = false;
+            await idbSet('promoHistoryByStore', state.promoHistoryByStore);
+          }
+        }
+        } finally {
+          isPersisting = false;
+          if (pendingPersist) {
+            pendingPersist = false;
+            persistAll(false);
+          }
+        }
+      }
+
+      async function ensureRawWorkbookLoaded() {
+        if (state.rawWorkbook) return true;
+        if (!idbHandle || !window.XLSX) return false;
+        const rawBytes = await idbGet('rawWorkbookBytes');
+        if (!rawBytes) return false;
+        try {
+          state.rawArrayBuffer = rawBytes;
+          const wb = XLSX.read(new Uint8Array(rawBytes), { type: 'array', cellText: true, cellDates: false });
+          state.rawWorkbook = wb;
+          state.detectedSheets = wb.SheetNames || [];
+          renderDetectedSheets();
+          return true;
+        } catch (err) {
+          return false;
         }
       }
 
       async function loadPersisted() {
         idbHandle = await openDB();
         if (idbHandle) {
-          const [meta, pricingRows, productsByStore, rawBytes, savedHandle, promoHist] = await Promise.all([
+          // Stage 1: Load tiny meta + handle first for instant UI paint
+          const [meta, savedHandle] = await Promise.all([
             idbGet('meta'),
-            idbGet('pricingRows'),
-            idbGet('productsByStore'),
-            idbGet('rawWorkbookBytes'),
-            idbGet('linkedFileHandle'),
-            idbGet('promoHistoryByStore')
+            idbGet('linkedFileHandle')
           ]);
-          if (promoHist && typeof promoHist === 'object') {
-            state.promoHistoryByStore = promoHist;
-          }
-          if (savedHandle) {
-            state.linkedFileHandle = savedHandle;
-          }
-          if (rawBytes && window.XLSX) {
-            try {
-              state.rawArrayBuffer = rawBytes;
-              const wb = XLSX.read(new Uint8Array(rawBytes), { type: 'array', cellText: true, cellDates: false });
-              state.rawWorkbook = wb;
-              state.detectedSheets = wb.SheetNames || [];
-            } catch (err) {}
-          }
+          if (savedHandle) state.linkedFileHandle = savedHandle;
           if (meta) {
             if (meta.mapping) state.mapping = { ...DEFAULT_MAPPING, ...meta.mapping };
             if (meta.concurrency) state.concurrency = Number(meta.concurrency) || 4;
@@ -1025,11 +1097,36 @@
             }
             if (Array.isArray(meta.logs)) state.logs = meta.logs;
           }
-          if (Array.isArray(pricingRows)) state.pricingRows = pricingRows;
+          renderAll();
+
+          // Stage 2: Load products & promo history right after first paint
+          const [productsByStore, promoHist] = await Promise.all([
+            idbGet('productsByStore'),
+            idbGet('promoHistoryByStore')
+          ]);
+          if (promoHist && typeof promoHist === 'object') {
+            state.promoHistoryByStore = promoHist;
+          }
           if (productsByStore && typeof productsByStore === 'object') {
             state.productsByStore = productsByStore;
           }
-        } else {
+          renderStoreUI();
+          renderWorkbench();
+
+          // Stage 3: Load 471k+ pricingRows asynchronously without blocking UI
+          idbGet('pricingRows').then(pricingRows => {
+            if (Array.isArray(pricingRows)) {
+              state.pricingRows = pricingRows;
+              if (state.pricingFileName && state.pricingRows.length) {
+                document.getElementById('pricing-file-name').textContent = state.pricingFileName;
+                document.getElementById('pricing-file-badge').classList.remove('hidden');
+                document.getElementById('pricing-parse-meta').textContent = `已从本地极速恢复 ${state.pricingRows.length} 条 SKU`;
+              }
+              updateCounters();
+              if (state.activeTab === 'pricing') renderPricingTable();
+            }
+          });
+                } else {
           try {
             const raw = localStorage.getItem(FALLBACK_KEY);
             if (raw) {
@@ -1690,9 +1787,12 @@
         diagBox.innerHTML = '';
 
         if (!state.rawWorkbook) {
-          showToast('已保存映射规则，请先上传定价表文件以执行解析', 'info');
-          syncMappingInputs();
-          return;
+          const loaded = await ensureRawWorkbookLoaded();
+          if (!loaded) {
+            showToast('已保存映射规则，请先上传定价表文件以执行解析', 'info');
+            syncMappingInputs();
+            return;
+          }
         }
         const sheetName = state.mapping.sheetName;
         let actualSheet = state.rawWorkbook.SheetNames.find(n => n === sheetName)
@@ -1888,6 +1988,7 @@
         }
 
         state.pricingRows = parsed;
+        markDirty('pricing');
         document.getElementById('pricing-parse-meta').textContent = `已解析「${actualSheet}」第 ${headerRowNum} 行表头，共 ${parsed.length} 条 SKU`;
         syncMappingInputs();
         scheduleSave(true);
@@ -1926,6 +2027,8 @@
             selected: false
           });
           state.productsByStore[id] = [];
+              markDirty('products');
+              markDirty('products');
           addLog('success', '添加店铺 API', `${finalName} (Client-Id: ${cleanCid})`);
         }
         scheduleSave(true);
@@ -1960,8 +2063,41 @@
       }
 
       // ---------- High-Speed Concurrent OZON API Fetch (with created_at) ----------
+      function sleep(ms) {
+        return new Promise(r => setTimeout(r, ms));
+      }
+
+      async function ozonFetchWithRetry(store, path, options = {}, maxRetries = 3, timeoutMs = 30000) {
+        const url = `https://api-seller.ozon.ru${path}`;
+        let lastErr = null;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+          try {
+            const res = await fetch(url, { ...options, signal: controller.signal });
+            clearTimeout(timer);
+            if (res.ok) {
+              return await res.json();
+            }
+            const retryable = res.status === 429 || res.status >= 500;
+            if (!retryable || attempt === maxRetries) {
+              throw new Error(`HTTP ${res.status}`);
+            }
+            const retryAfter = parseInt(res.headers.get('Retry-After') || '0', 10);
+            const waitMs = retryAfter > 0 ? retryAfter * 1000 : (1000 * Math.pow(2, attempt));
+            await sleep(Math.min(waitMs, 10000));
+          } catch (err) {
+            clearTimeout(timer);
+            lastErr = err && err.name === 'AbortError' ? new Error('请求超时(30s)') : err;
+            if (attempt === maxRetries) throw lastErr;
+            await sleep(1000 * Math.pow(2, attempt));
+          }
+        }
+        throw lastErr || new Error('请求失败');
+      }
+
       async function ozonPost(store, path, body) {
-        const res = await fetch(`https://api-seller.ozon.ru${path}`, {
+        return ozonFetchWithRetry(store, path, {
           method: 'POST',
           headers: {
             'Client-Id': store.clientId,
@@ -1970,8 +2106,6 @@
           },
           body: JSON.stringify(body)
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
       }
 
       async function fetchSingleStoreFast(store) {
@@ -2064,20 +2198,19 @@
 
         store.status = 'connected';
         store.lastFetchAt = nowStr();
+        markDirty('products');
         const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
         return { count: listItems.length, elapsed };
       }
 
       async function ozonGet(store, path) {
-        const res = await fetch(`https://api-seller.ozon.ru${path}`, {
+        return ozonFetchWithRetry(store, path, {
           method: 'GET',
           headers: {
             'Client-Id': store.clientId,
             'Api-Key': store.apiKey
           }
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
       }
 
       function getPromoLabel(status) {
@@ -2167,10 +2300,16 @@
           }
         });
 
+        markDirty('products');
+        markDirty('promo');
         return { activeActions: actions.length, inPromoCount, exitedCount };
       }
 
       async function fetchPromotionsAllSelected() {
+        if (state.isJobRunning) {
+          showToast('已有拉取/同步任务正在进行中，请稍候完成后再操作', 'warning');
+          return;
+        }
         if (!state.stores.length) {
           showToast('请先添加至少一个店铺 API', 'warning');
           switchTab('stores');
@@ -2188,6 +2327,7 @@
         let done = 0;
         let totalIn = 0;
         let totalExited = 0;
+        state.isJobRunning = true;
         updateProgress(true, '正在识别店铺促销活动状态...', 0, `共 ${targets.length} 个店铺`);
 
         await runConcurrent(targets.map(store => async () => {
@@ -2204,6 +2344,7 @@
           }
         }), Math.min(state.concurrency, targets.length));
 
+        state.isJobRunning = false;
         updateProgress(false);
         scheduleSave(true);
         renderWorkbench();
@@ -2212,6 +2353,10 @@
       }
 
             async function fetchStoreProductsFromApi() {
+        if (state.isJobRunning) {
+          showToast('已有拉取/同步任务正在进行中，请稍候完成后再操作', 'warning');
+          return;
+        }
         if (!state.stores.length) {
           showToast('请先添加至少一个店铺 API', 'warning');
           switchTab('stores');
@@ -2227,6 +2372,7 @@
         let totalFetched = 0;
         let errorCount = 0;
 
+        state.isJobRunning = true;
         updateProgress(true, '正在并发极速拉取店铺商品与创建日期...', 0, `共 ${targets.length} 个店铺`);
 
         await runConcurrent(targets.map(store => async () => {
@@ -2249,6 +2395,7 @@
           }
         }), Math.min(state.concurrency, targets.length));
 
+        state.isJobRunning = false;
         updateProgress(false);
         scheduleSave(true);
         renderStoreUI();
@@ -2266,6 +2413,10 @@
 
       // ---------- High-Speed Concurrent Price Sync ----------
       async function syncPricesToApi(rows) {
+        if (state.isJobRunning) {
+          showToast('已有拉取/同步任务正在进行中，请稍候完成后再操作', 'warning');
+          return;
+        }
         if (!rows.length) {
           showToast('请先选择要修改价格的商品', 'warning');
           return;
@@ -2320,6 +2471,7 @@
 
         renderWorkbench();
         let doneChunks = 0;
+        state.isJobRunning = true;
         updateProgress(true, '正在并发同步修改价格...', 0, `共 ${tasks.length} 个批次`);
 
         await runConcurrent(tasks.map(({ store, chunk }) => async () => {
@@ -2336,6 +2488,7 @@
                 failCount++;
               } else {
                 row.syncStatus = 'synced';
+                markDirty('products');
                 row.syncMessage = '已同步';
                 row.currentMaxPrice = parseNum(entry.price);
                 if (entry.old_price !== undefined) row.currentOldPrice = parseNum(entry.old_price);
@@ -2360,6 +2513,7 @@
           }
         }), state.concurrency);
 
+        state.isJobRunning = false;
         updateProgress(false);
         const elapsed = ((performance.now() - tStart) / 1000).toFixed(2);
         scheduleSave(true);
@@ -2445,6 +2599,7 @@
             });
 
             scheduleSave(true);
+            markDirty('products');
             addLog('success', '导入后台商品表', `文件「${file.name}」共导入 ${added} 条商品`);
             showToast(`已导入 ${added} 条后台商品`, 'success');
             if (state.pricingRows.length) runMatching(false, state.filters.storeId);
@@ -2497,6 +2652,7 @@
         scheduleSave(true);
         renderWorkbench();
         updateCounters();
+        markDirty('products');
         addLog('info', '执行定价表匹配', `范围：${targetStore === 'all' ? '全部店铺' : (state.stores.find(s => s.id === targetStore)?.name || '')}，成功匹配 ${matchedCount} / ${rows.length}`);
         if (showNotice) showToast(`匹配完成：${matchedCount} / ${rows.length} 个商品已匹配`, 'success');
       }
@@ -2717,7 +2873,10 @@
       function renderStoreFilterOptions() {
         const sel = document.getElementById('filter-store');
         const mpSel = document.getElementById('mp-store');
-        const options = state.stores.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)} (${escHtml(s.clientId)})</option>`).join('');
+        const options = state.stores.map(s => {
+          const cnt = getStoreProducts(s.id).length;
+          return `<option value="${escHtml(s.id)}">${escHtml(s.name)} · ${cnt}件</option>`;
+        }).join('');
         sel.innerHTML = `<option value="all">全部店铺 (${state.stores.length})</option>${options}`;
         if ([...sel.options].some(o => o.value === state.filters.storeId)) sel.value = state.filters.storeId;
         else { state.filters.storeId = 'all'; sel.value = 'all'; }
@@ -2828,6 +2987,7 @@
               item[field] = e.target.value === '' ? null : parseNum(e.target.value);
               item.edited = true;
               item.syncStatus = 'idle';
+              markDirty('products');
               const diffCell = tr.querySelector('.cell-diff');
               if (diffCell) diffCell.innerHTML = renderDiffHtml(item);
               scheduleSave();
@@ -2939,6 +3099,8 @@
             const cnt = getStoreProducts(id).length;
             openConfirm('清除店铺拉取数据', `确定清除「${store.name}」的 ${cnt} 条商品数据吗？（保留店铺 API 配置）`, () => {
               state.productsByStore[id] = [];
+              markDirty('products');
+              markDirty('products');
               store.lastFetchAt = '';
               scheduleSave(true);
               renderStoreUI();
@@ -3090,6 +3252,7 @@
             state.stores = [];
             state.productsByStore = {};
             state.promoHistoryByStore = {};
+            markDirty('all');
             state.logs = [];
             state.filters.storeId = 'all';
             document.getElementById('pricing-file-badge').classList.add('hidden');
@@ -3116,6 +3279,7 @@
               state.stores.forEach(s => { s.lastFetchAt = ''; });
             } else {
               state.productsByStore[sid] = [];
+              markDirty('products');
               const st = state.stores.find(s => s.id === sid);
               if (st) st.lastFetchAt = '';
             }
@@ -3236,6 +3400,7 @@
                 document.getElementById('btn-clear-pricing').addEventListener('click', () => {
           state.rawWorkbook = null;
           state.pricingRows = [];
+          markDirty('pricing');
           state.detectedSheets = [];
           state.pricingFileName = '';
           idbSet('rawWorkbookBytes', null);
@@ -3359,6 +3524,7 @@
           openConfirm('清空全部店铺', '确定清空已添加的所有店铺 API 及其商品数据吗？', () => {
             state.stores = [];
             state.productsByStore = {};
+            markDirty('products');
             state.filters.storeId = 'all';
             scheduleSave(true);
             renderStoreUI();
@@ -3492,6 +3658,7 @@
           const maxP = parseNum(document.getElementById('mp-price').value);
           const oldP = parseNum(document.getElementById('mp-old-price').value);
           if (!offerId) return;
+          markDirty('products');
           getStoreProducts(storeId).push({
             id: genId('prod'),
             storeId,
@@ -3590,9 +3757,12 @@
       }
 
       (async function boot() {
-        await loadPersisted();
         initEvents();
-        renderAll();
+        await loadPersisted();
+        syncMappingInputs();
+        renderLinkedFileStatus();
+        resetAutoWatchTimer();
+        refreshIcons();
         // Quietly check for a newer deployed version after load
         setTimeout(() => checkForUpdate(false), 1800);
       })();
