@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台 v2.4</title>
+  <title>OZON 定价匹配与同步工作台 v2.5</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v2.4</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v2.5</button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 本地自动保存
@@ -319,6 +319,10 @@
           <div class="flex items-center gap-3 text-xs text-slate-500">
             <span>映射：<strong class="text-slate-700" id="active-rule-summary">增税后 | SKU 名称</strong></span>
             <button type="button" class="text-blue-600 hover:underline font-medium" data-goto="pricing">改表头</button>
+            <button id="btn-export-unmatched" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 font-medium transition" title="导出当前店铺/筛选范围内的未匹配商品">
+              <i data-lucide="file-warning" class="w-3.5 h-3.5"></i>
+              <span>导出未匹配 (<span id="unmatched-export-count">0</span>)</span>
+            </button>
             <button id="btn-export-workbench" type="button" class="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 font-medium">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
               <span>导出结果</span>
@@ -765,7 +769,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v2.4</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v2.5</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -773,7 +777,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v2.4（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v2.5（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">工具栏右侧新增「导出未匹配」按钮（实时显示当前视图未匹配数量），支持按当前店铺隔离视图或日期筛选一键导出未匹配货号清单 Excel。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v2.4</strong></div>
           <p class="text-slate-700">新增「最高价差 (新-现)」列，实时计算金额与涨跌百分比（支持手动改价时即时刷新）；筛选栏新增「有价差 / 降价 / 涨价」筛选；导出 Excel 同步包含价差与涨跌幅；顶部新增版本号标识与更新日志弹窗。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -2329,7 +2337,55 @@
         showToast(`已导出 ${rows.length} 条结果`, 'success');
       }
 
-      function exportConfigJson() {
+      function exportUnmatchedResults() {
+        const base = getAllProducts(state.filters.storeId);
+        const q = state.filters.search.trim().toLowerCase();
+        const dFrom = state.filters.dateFrom;
+        const dTo = state.filters.dateTo;
+        const rows = base.filter(p => {
+          if (p.matchStatus !== 'unmatched') return false;
+          if (dFrom || dTo) {
+            if (!p.createdAt) return false;
+            if (dFrom && p.createdAt < dFrom) return false;
+            if (dTo && p.createdAt > dTo) return false;
+          }
+          if (q) {
+            const hay = `${p.offerId} ${p.matchedSku || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (!rows.length) {
+          showToast('当前视图没有未匹配的商品', 'info');
+          return;
+        }
+        const storeName = state.filters.storeId === 'all'
+          ? '全部店铺'
+          : (state.stores.find(s => s.id === state.filters.storeId)?.name || '当前店铺');
+
+        const data = rows.map(p => {
+          const store = state.stores.find(s => s.id === p.storeId);
+          return {
+            '所属店铺': store ? store.name : '未分配店铺',
+            'Client-Id': store ? store.clientId : '',
+            '货号 (offer_id)': p.offerId,
+            '创建日期': p.createdAt || '',
+            '当前最高价': p.currentMaxPrice ?? '',
+            '当前划线价': p.currentOldPrice ?? '',
+            '匹配状态': '未匹配'
+          };
+        });
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '未匹配商品');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `OZON_未匹配商品_${storeName}_${dateStr}.xlsx`);
+        showToast(`已导出 ${rows.length} 条未匹配商品（${storeName}）`, 'success');
+        addLog('info', '导出未匹配商品', `范围：${storeName}，共 ${rows.length} 条`);
+      }
+
+            function exportConfigJson() {
         const data = {
           mapping: state.mapping,
           concurrency: state.concurrency,
@@ -2407,7 +2463,10 @@
         document.getElementById('stat-matched-count').textContent = matched;
         document.getElementById('stat-product-count').textContent = viewProducts.length;
         document.getElementById('stat-synced-count').textContent = synced;
+        const unmatchedView = viewProducts.filter(p => p.matchStatus === 'unmatched').length;
         document.getElementById('stat-pending-count').textContent = pending;
+        const unmatchedBtnCnt = document.getElementById('unmatched-export-count');
+        if (unmatchedBtnCnt) unmatchedBtnCnt.textContent = unmatchedView;
         document.getElementById('selected-count').textContent = selected;
         document.getElementById('selected-del-count').textContent = selected;
         document.getElementById('selected-store-count').textContent = selectedStores;
@@ -3160,6 +3219,7 @@
         document.getElementById('btn-batch-sync').addEventListener('click', () => {
           syncPricesToApi(getFilteredProducts().filter(p => p.selected));
         });
+        document.getElementById('btn-export-unmatched').addEventListener('click', exportUnmatchedResults);
         document.getElementById('btn-export-workbench').addEventListener('click', exportWorkbenchResults);
 
         const addProdModal = document.getElementById('add-product-modal');
