@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台</title>
+  <title>OZON 定价匹配与同步工作台 v2.4</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,6 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v2.4</button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 本地自动保存
@@ -251,6 +252,9 @@
               <option value="all">全部状态</option>
               <option value="matched">已匹配定价表</option>
               <option value="unmatched">未匹配</option>
+              <option value="diff_any">有价差（全部变动）</option>
+              <option value="diff_down">降价（新 &lt; 现）</option>
+              <option value="diff_up">涨价（新 &gt; 现）</option>
               <option value="edited">已手动修改</option>
               <option value="synced">已同步成功</option>
               <option value="error">同步失败</option>
@@ -326,7 +330,7 @@
       <!-- Main Matching Table -->
       <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div class="overflow-x-auto custom-scrollbar">
-          <table class="w-full text-sm text-left min-w-[1160px]">
+          <table class="w-full text-sm text-left min-w-[1280px]">
             <thead class="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
               <tr>
                 <th class="py-3 px-3 w-10 text-center">
@@ -342,6 +346,7 @@
                 <th class="py-3 px-3 text-right">表内建议划线价</th>
                 <th class="py-3 px-3 w-32">新最高价 (可改)</th>
                 <th class="py-3 px-3 w-32">新划线价 (可改)</th>
+                <th class="py-3 px-3 text-right whitespace-nowrap">最高价差 (新-现)</th>
                 <th class="py-3 px-3">状态</th>
                 <th class="py-3 px-3 text-center w-24">操作</th>
               </tr>
@@ -754,6 +759,46 @@
     </div>
   </div>
 
+  <!-- Version Changelog Modal -->
+  <div id="changelog-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v2.4</span>
+        </div>
+        <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
+        <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v2.4（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">新增「最高价差 (新-现)」列，实时计算金额与涨跌百分比（支持手动改价时即时刷新）；筛选栏新增「有价差 / 降价 / 涨价」筛选；导出 Excel 同步包含价差与涨跌幅；顶部新增版本号标识与更新日志弹窗。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <strong class="text-slate-800">v2.3</strong>
+          <p class="text-slate-600">新增流式解压直读引擎（修复超大 WPS/Excel 报错 Invalid string length）；新增本地 .xlsx 绑定、一键同步最新数据及自动检测保存更新。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <strong class="text-slate-800">v2.2</strong>
+          <p class="text-slate-600">表头行号改为默认自动识别，支持直接按单元格坐标全表扫描与隐藏字符清理，并增加解析诊断信息提示。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <strong class="text-slate-800">v2.1</strong>
+          <p class="text-slate-600">支持并发极速拉取与同步改价、多店铺数据独立隔离、批量清除拉取数据、IndexedDB 刷新不丢失数据、拉取并筛选商品创建日期。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <strong class="text-slate-800">v2.0</strong>
+          <p class="text-slate-600">空白工作台初版：支持自定义定价表子表与表头映射、多店铺 API 单独/批量添加、SKU 匹配与手动改价。</p>
+        </div>
+      </div>
+      <div class="flex justify-end mt-4">
+        <button type="button" id="ok-changelog-modal" class="px-4 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">知道了</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
@@ -979,6 +1024,26 @@
       function fmtNum(val) {
         if (val === null || val === undefined || val === '' || !Number.isFinite(Number(val))) return '—';
         return Number(val).toFixed(2);
+      }
+
+      function calcPriceDiff(newP, curP) {
+        const n = parseNum(newP);
+        const c = parseNum(curP);
+        if (n === null || c === null) return null;
+        const diff = Number((n - c).toFixed(2));
+        const pct = c !== 0 ? ((diff / c) * 100) : null;
+        return { diff, pct };
+      }
+
+      function renderDiffHtml(p) {
+        const dMax = calcPriceDiff(p.newMaxPrice, p.currentMaxPrice);
+        if (!dMax) return `<span class="text-slate-300">—</span>`;
+        const sign = dMax.diff > 0 ? '+' : '';
+        const cls = dMax.diff > 0 ? 'text-emerald-600' : dMax.diff < 0 ? 'text-rose-600' : 'text-slate-400';
+        const pctStr = dMax.pct !== null ? ` (${sign}${dMax.pct.toFixed(1)}%)` : '';
+        const dOld = calcPriceDiff(p.newOldPrice, p.currentOldPrice);
+        const oldTitle = dOld ? `划线价差：${dOld.diff > 0 ? '+' : ''}${dOld.diff.toFixed(2)}` : '';
+        return `<span class="font-medium ${cls} num-input" title="${escHtml(oldTitle)}">${sign}${dMax.diff.toFixed(2)}<span class="text-[11px] opacity-85">${escHtml(pctStr)}</span></span>`;
       }
 
       function formatDateYMD(raw) {
@@ -2251,6 +2316,8 @@
             '定价表建议划线价': p.tableStrikePrice ?? '',
             '新最高价': p.newMaxPrice ?? '',
             '新划线价': p.newOldPrice ?? '',
+            '最高价差(新-现)': (() => { const d = calcPriceDiff(p.newMaxPrice, p.currentMaxPrice); return d ? d.diff : ''; })(),
+            '涨跌幅(%)': (() => { const d = calcPriceDiff(p.newMaxPrice, p.currentMaxPrice); return d && d.pct !== null ? Number(d.pct.toFixed(2)) : ''; })(),
             '是否手动修改': p.edited ? '是' : '否',
             '同步状态': p.syncMessage || (p.syncStatus === 'synced' ? '已同步' : '未同步')
           };
@@ -2290,6 +2357,18 @@
         const filtered = base.filter(p => {
           if (state.filters.status === 'matched' && p.matchStatus !== 'matched') return false;
           if (state.filters.status === 'unmatched' && p.matchStatus !== 'unmatched') return false;
+          if (state.filters.status === 'diff_any') {
+            const d = calcPriceDiff(p.newMaxPrice, p.currentMaxPrice);
+            if (!d || d.diff === 0) return false;
+          }
+          if (state.filters.status === 'diff_down') {
+            const d = calcPriceDiff(p.newMaxPrice, p.currentMaxPrice);
+            if (!d || d.diff >= 0) return false;
+          }
+          if (state.filters.status === 'diff_up') {
+            const d = calcPriceDiff(p.newMaxPrice, p.currentMaxPrice);
+            if (!d || d.diff <= 0) return false;
+          }
           if (state.filters.status === 'edited' && !p.edited) return false;
           if (state.filters.status === 'synced' && p.syncStatus !== 'synced') return false;
           if (state.filters.status === 'error' && p.syncStatus !== 'error') return false;
@@ -2458,6 +2537,7 @@
               <td class="py-2 px-3">
                 <input type="number" step="0.01" data-field="newOldPrice" value="${p.newOldPrice ?? ''}" placeholder="输入" class="inline-price w-full text-xs border ${p.edited ? 'border-amber-400 bg-amber-50/40' : 'border-slate-300'} rounded-md px-2 py-1.5 text-right num-input focus:outline-none focus:ring-2 focus:ring-blue-500">
               </td>
+              <td class="py-2.5 px-3 text-xs text-right whitespace-nowrap cell-diff">${renderDiffHtml(p)}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${statusBadge}</td>
               <td class="py-2.5 px-3 text-center whitespace-nowrap">
                 <button type="button" class="btn-row-sync inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition">修改价格</button>
@@ -2484,6 +2564,8 @@
               item[field] = e.target.value === '' ? null : parseNum(e.target.value);
               item.edited = true;
               item.syncStatus = 'idle';
+              const diffCell = tr.querySelector('.cell-diff');
+              if (diffCell) diffCell.innerHTML = renderDiffHtml(item);
               scheduleSave();
               updateCounters();
             });
@@ -2662,6 +2744,16 @@
         document.querySelectorAll('[data-goto]').forEach(btn => {
           btn.addEventListener('click', () => switchTab(btn.dataset.goto));
         });
+
+        const clModal = document.getElementById('changelog-modal');
+        const closeCl = () => { clModal.classList.add('hidden'); clModal.classList.remove('flex'); };
+        document.getElementById('btn-version-badge').addEventListener('click', () => {
+          clModal.classList.remove('hidden');
+          clModal.classList.add('flex');
+          refreshIcons();
+        });
+        document.getElementById('close-changelog-modal').addEventListener('click', closeCl);
+        document.getElementById('ok-changelog-modal').addEventListener('click', closeCl);
 
         document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
         document.getElementById('confirm-ok').addEventListener('click', () => {
