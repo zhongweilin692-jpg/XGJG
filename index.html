@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台 v3.2</title>
+  <title>OZON 定价匹配与同步工作台 v3.3</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.2</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.3</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -386,9 +386,9 @@
           <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
             <i data-lucide="inbox" class="w-6 h-6"></i>
           </div>
-          <h3 class="text-sm font-semibold text-slate-800">当前视图暂无商品数据</h3>
-          <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">请先在「定价表与映射」上传您的定价表（如 OZON反推定价表-PLUS），并在「店铺 API 管理」添加店铺后拉取或导入商品进行匹配。</p>
-          <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+          <h3 id="workbench-empty-title" class="text-sm font-semibold text-slate-800">当前视图暂无商品数据</h3>
+          <p id="workbench-empty-desc" class="text-xs text-slate-500 mt-1 max-w-md mx-auto">请先在「定价表与映射」上传您的定价表（如 OZON反推定价表-PLUS），并在「店铺 API 管理」添加店铺后拉取或导入商品进行匹配。</p>
+          <div id="workbench-empty-actions-init" class="flex flex-wrap items-center justify-center gap-2 mt-4">
             <button type="button" data-goto="pricing" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
               <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
               去上传定价表
@@ -396,6 +396,12 @@
             <button type="button" data-goto="stores" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
               <i data-lucide="store" class="w-3.5 h-3.5"></i>
               去添加店铺 API
+            </button>
+          </div>
+          <div id="workbench-empty-actions-filter" class="hidden flex-wrap items-center justify-center gap-2 mt-4">
+            <button type="button" id="btn-reset-filters" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              重置筛选条件
             </button>
           </div>
         </div>
@@ -793,7 +799,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.2</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.3</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -801,7 +807,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.2（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.3（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">修复改价后在「涨价/降价/有价差」筛选下商品被清空消失的问题：修改成功后商品仍保留在当前视图中，实时更新当前价、价差（0.00 / 0.0%）与「已同步」状态；同时优化筛选无结果时的空状态提示，支持一键重置筛选条件。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v3.2</strong></div>
           <p class="text-slate-700">将「删除选中行」替换为「清除选中」：一键取消当前所有勾选状态，不会删除任何商品数据，避免误删。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -879,7 +889,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '3.2';
+      const APP_VERSION = '3.3';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -898,6 +908,7 @@
       const state = {
         activeTab: 'workbench',
         isJobRunning: false,
+        keepVisibleSyncedIds: new Set(),
         concurrency: 4,
         mapping: { ...DEFAULT_MAPPING },
         rawWorkbook: null,
@@ -2496,6 +2507,7 @@
                 row.syncMessage = '已同步';
                 row.currentMaxPrice = parseNum(entry.price);
                 if (entry.old_price !== undefined) row.currentOldPrice = parseNum(entry.old_price);
+                state.keepVisibleSyncedIds.add(`${row.storeId}::${row.id}`);
                 okCount++;
               }
             });
@@ -2774,15 +2786,18 @@
           if (state.filters.status === 'matched' && p.matchStatus !== 'matched') return false;
           if (state.filters.status === 'unmatched' && p.matchStatus !== 'unmatched') return false;
           if (state.filters.diff !== 'all') {
-            const d = calcPriceDiff(p.newMaxPrice, p.currentMaxPrice);
-            if (state.filters.diff === 'zero') {
-              if (!d || d.diff !== 0) return false;
-            } else if (state.filters.diff === 'nonzero') {
-              if (!d || d.diff === 0) return false;
-            } else if (state.filters.diff === 'down') {
-              if (!d || d.diff >= 0) return false;
-            } else if (state.filters.diff === 'up') {
-              if (!d || d.diff <= 0) return false;
+            const keepAfterSync = state.keepVisibleSyncedIds && state.keepVisibleSyncedIds.has(`${p.storeId}::${p.id}`);
+            if (!keepAfterSync) {
+              const d = calcPriceDiff(p.newMaxPrice, p.currentMaxPrice);
+              if (state.filters.diff === 'zero') {
+                if (!d || d.diff !== 0) return false;
+              } else if (state.filters.diff === 'nonzero') {
+                if (!d || d.diff === 0) return false;
+              } else if (state.filters.diff === 'down') {
+                if (!d || d.diff >= 0) return false;
+              } else if (state.filters.diff === 'up') {
+                if (!d || d.diff <= 0) return false;
+              }
             }
           }
           if (state.filters.promo !== 'all') {
@@ -2866,6 +2881,7 @@
         bar.querySelectorAll('button').forEach(btn => {
           btn.addEventListener('click', () => {
             state.filters.storeId = btn.dataset.pillStore;
+            state.keepVisibleSyncedIds.clear();
             state.filters.page = 1;
             document.getElementById('filter-store').value = state.filters.storeId;
             renderStorePills();
@@ -2907,6 +2923,24 @@
           tbody.innerHTML = '';
           empty.classList.remove('hidden');
           pag.classList.add('hidden');
+          const totalInStore = getAllProducts(state.filters.storeId).length;
+          const emptyTitle = document.getElementById('workbench-empty-title');
+          const emptyDesc = document.getElementById('workbench-empty-desc');
+          const initActs = document.getElementById('workbench-empty-actions-init');
+          const filterActs = document.getElementById('workbench-empty-actions-filter');
+          if (totalInStore > 0) {
+            emptyTitle.textContent = '当前筛选条件下暂无匹配商品';
+            emptyDesc.textContent = `当前视图共有 ${totalInStore} 件商品（未被删除），可重置筛选条件查看全部商品。`;
+            initActs.classList.add('hidden');
+            filterActs.classList.remove('hidden');
+            filterActs.classList.add('flex');
+          } else {
+            emptyTitle.textContent = '当前视图暂无商品数据';
+            emptyDesc.textContent = '请先在「定价表与映射」上传您的定价表（如 OZON反推定价表-PLUS），并在「店铺 API 管理」添加店铺后拉取或导入商品进行匹配。';
+            initActs.classList.remove('hidden');
+            filterActs.classList.add('hidden');
+            filterActs.classList.remove('flex');
+          }
           document.getElementById('checkbox-all').checked = false;
           updateCounters();
           return;
@@ -3551,17 +3585,20 @@
 
         document.getElementById('filter-store').addEventListener('change', e => {
           state.filters.storeId = e.target.value;
+          state.keepVisibleSyncedIds.clear();
           state.filters.page = 1;
           renderStorePills();
           renderWorkbench();
         });
         document.getElementById('filter-status').addEventListener('change', e => {
           state.filters.status = e.target.value;
+          state.keepVisibleSyncedIds.clear();
           state.filters.page = 1;
           renderWorkbench();
         });
         document.getElementById('filter-diff').addEventListener('change', e => {
           state.filters.diff = e.target.value;
+          state.keepVisibleSyncedIds.clear();
           state.filters.page = 1;
           renderWorkbench();
         });
@@ -3591,11 +3628,35 @@
           );
         });
 
-                document.getElementById('filter-promo').addEventListener('change', e => {
+        document.getElementById('filter-promo').addEventListener('change', e => {
           state.filters.promo = e.target.value;
+          state.keepVisibleSyncedIds.clear();
           state.filters.page = 1;
           renderWorkbench();
         });
+        const btnResetFilters = document.getElementById('btn-reset-filters');
+        if (btnResetFilters) {
+          btnResetFilters.addEventListener('click', () => {
+            state.filters.status = 'all';
+            state.filters.diff = 'all';
+            state.filters.promo = 'all';
+            state.filters.search = '';
+            state.filters.dateFrom = '';
+            state.filters.dateTo = '';
+            state.filters.page = 1;
+            state.keepVisibleSyncedIds.clear();
+            document.getElementById('filter-status').value = 'all';
+            document.getElementById('filter-diff').value = 'all';
+            document.getElementById('filter-promo').value = 'all';
+            document.getElementById('filter-search').value = '';
+            const df = document.getElementById('filter-date-from');
+            const dt = document.getElementById('filter-date-to');
+            if (df) df.value = '';
+            if (dt) dt.value = '';
+            renderWorkbench();
+            showToast('已重置筛选条件', 'info');
+          });
+        }
         document.getElementById('btn-fetch-promos').addEventListener('click', fetchPromotionsAllSelected);
         document.getElementById('filter-search').addEventListener('input', e => {
           state.filters.search = e.target.value;
