@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小林的Lotmi定价匹配与同步工作台 v4.9</title>
+  <title>小林的Lotmi定价匹配与同步工作台 v4.10</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">小林的Lotmi定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.9</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.10</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -1208,7 +1208,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.9</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.10</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1216,7 +1216,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.9（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.10（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700"><strong>「卖出记录匹配」仅展示已添加 API 的店铺：</strong>自动按「2. 店铺 API 管理」中的店铺名 / ID 过滤，未添加 API 的其他店铺记录不会展示在表格、店铺下拉、统计卡片或导出结果中（原始数据仍保留，后续补充店铺 API 后自动显现）。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v4.9</strong></div>
           <p class="text-slate-700"><strong>两页彻底隔离 + 第二页补齐第一页全部可用功能：</strong>「卖出记录匹配」现拥有独立顶部统计卡片（切换标签时自动隐藏第一页统计栏），改价不再交叉修改第一页商品数据；并补齐 <strong>促销状态筛选、拉取实时价格、识别促销（官方+我的促销）、加入我的促销、清除选中、同步定价表、付款日期筛选与排序、导出未匹配</strong> 以及表内「促销状态」列。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1362,7 +1366,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '4.9';
+      const APP_VERSION = '4.10';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -3759,7 +3763,7 @@
         document.getElementById('badge-products').textContent = allProducts.length;
         document.getElementById('badge-logs').textContent = state.logs.length;
         const badgeSales = document.getElementById('badge-sales');
-        if (badgeSales) badgeSales.textContent = state.salesRecords.length;
+        if (badgeSales) badgeSales.textContent = (typeof getAuthorizedSalesRecords === 'function') ? getAuthorizedSalesRecords().length : state.salesRecords.length;
 
         const clearBtnLabel = document.getElementById('clear-store-btn-label');
         if (state.filters.storeId === 'all') {
@@ -5990,10 +5994,21 @@
         showToast(`卖出记录促销识别完成：官方促销 ${hitOfficial} 条，我的促销 ${hitSeller} 条`, 'success');
       }
 
+      function getAuthorizedSalesRecords() {
+        if (!state.stores.length) return [];
+        const storeIdSet = new Set(state.stores.map(s => s.id));
+        const storeNameSet = new Set(state.stores.map(s => String(s.name || '').trim().toLowerCase()).filter(Boolean));
+        return state.salesRecords.filter(r => {
+          if (r.storeId && storeIdSet.has(r.storeId)) return true;
+          const nm = String(r.storeName || '').trim().toLowerCase();
+          return !!(nm && storeNameSet.has(nm));
+        });
+      }
+
       function getFilteredSalesRecords() {
         const f = state.salesFilters;
         const q = String(f.search || '').trim().toLowerCase();
-        const out = state.salesRecords.filter(r => {
+        const out = getAuthorizedSalesRecords().filter(r => {
           if (f.storeId !== 'all' && r.storeName !== f.storeId && r.storeId !== f.storeId) return false;
           if (f.status === 'matched' && r.matchStatus !== 'matched') return false;
           if (f.status === 'unmatched' && r.matchStatus !== 'unmatched') return false;
@@ -6030,13 +6045,14 @@
       function renderSalesStoreFilter() {
         const sel = document.getElementById('sales-filter-store');
         if (!sel) return;
+        const authRows = getAuthorizedSalesRecords();
         const counts = new Map();
-        state.salesRecords.forEach(r => {
+        authRows.forEach(r => {
           const name = r.storeName || '(未标注店铺)';
           counts.set(name, (counts.get(name) || 0) + 1);
         });
         const prev = state.salesFilters.storeId;
-        sel.innerHTML = `<option value="all">全部店铺 (${state.salesRecords.length})</option>` +
+        sel.innerHTML = `<option value="all">全部已授权店铺 (${authRows.length})</option>` +
           Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).map(([name, cnt]) =>
             `<option value="${escHtml(name)}">${escHtml(name)} · ${cnt}条</option>`
           ).join('');
@@ -6049,16 +6065,18 @@
         if (!tbody) return;
         renderSalesStoreFilter();
 
+        const authAll = getAuthorizedSalesRecords();
+        const filteredOutCount = Math.max(0, state.salesRecords.length - authAll.length);
         const filtered = getFilteredSalesRecords();
-        const totalQtyAll = state.salesRecords.reduce((s, r) => s + (Number(r.totalQty) || 0), 0);
-        const totalProfitAll = state.salesRecords.reduce((s, r) => s + (r.hasProfit ? Number(r.totalProfit) : 0), 0);
-        const matchedAll = state.salesRecords.filter(r => r.matchStatus === 'matched').length;
+        const totalQtyAll = authAll.reduce((s, r) => s + (Number(r.totalQty) || 0), 0);
+        const totalProfitAll = authAll.reduce((s, r) => s + (r.hasProfit ? Number(r.totalProfit) : 0), 0);
+        const matchedAll = authAll.filter(r => r.matchStatus === 'matched').length;
         const unmatchedView = filtered.filter(r => r.matchStatus === 'unmatched').length;
-        const syncedAll = state.salesRecords.filter(r => r.syncStatus === 'synced').length;
-        const pendingAll = state.salesRecords.filter(r => r.syncStatus !== 'synced' && r.newMaxPrice !== null).length;
+        const syncedAll = authAll.filter(r => r.syncStatus === 'synced').length;
+        const pendingAll = authAll.filter(r => r.syncStatus !== 'synced' && r.newMaxPrice !== null).length;
 
         const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-        setText('sales-stat-total', state.salesRecords.length);
+        setText('sales-stat-total', authAll.length);
         setText('sales-stat-qty', totalQtyAll);
         setText('sales-stat-profit', `¥${totalProfitAll.toFixed(0)}`);
         setText('sales-stat-matched', matchedAll);
@@ -6076,12 +6094,13 @@
         }
         if (statsPill) {
           if (state.salesRecords.length) {
-            statsPill.textContent = `当前 ${state.salesRecords.length} 条 · 已匹配 ${matchedAll} · 总销量 ${totalQtyAll}`;
+            const hideNote = filteredOutCount > 0 ? ` · 已自动过滤未添加API店铺 ${filteredOutCount} 条` : '';
+            statsPill.textContent = `已授权店铺 ${authAll.length} 条 · 已匹配 ${matchedAll} · 总销量 ${totalQtyAll}${hideNote}`;
             statsPill.classList.remove('hidden');
           } else statsPill.classList.add('hidden');
         }
 
-        const badCnt = state.salesRecords.filter(r => calcStrikeKeepStatus(r).status === 'must_change').length;
+        const badCnt = authAll.filter(r => calcStrikeKeepStatus(r).status === 'must_change').length;
         setText('sales-bad-strike-count', badCnt);
         const badBtn = document.getElementById('sales-btn-bad-strike');
         if (badBtn) {
@@ -6110,9 +6129,14 @@
         if (checkAll) checkAll.checked = slice.length > 0 && slice.every(r => r.selected);
 
         if (!slice.length) {
-          tbody.innerHTML = `<tr><td colspan="15" class="py-12 text-center text-slate-400 text-sm">${
-            state.salesRecords.length ? '当前筛选条件下暂无记录，请调整筛选条件。' : '请点击上方「导入卖出记录」上传公司系统导出的 CSV / XLSX / XLS 卖出记录表格。'
-          }</td></tr>`;
+          const emptyMsg = !state.salesRecords.length
+            ? '请点击上方「导入卖出记录」上传公司系统导出的 CSV / XLSX / XLS 卖出记录表格。'
+            : (!state.stores.length
+              ? '当前尚未添加任何店铺 API，请先前往「2. 店铺 API 管理」添加自己的店铺。'
+              : (authAll.length === 0
+                ? `已导入 ${state.salesRecords.length} 条记录，但均不属于当前已添加 API 的店铺（已自动隐藏）。`
+                : '当前筛选条件下暂无记录，请调整筛选条件。'));
+          tbody.innerHTML = `<tr><td colspan="15" class="py-12 text-center text-slate-400 text-sm">${emptyMsg}</td></tr>`;
           return;
         }
 
