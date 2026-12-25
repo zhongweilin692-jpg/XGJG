@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台 v4.0</title>
+  <title>OZON 定价匹配与同步工作台 v4.1</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.0</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.1</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -862,11 +862,12 @@
               <span>官方原模板绑定（保留 <code>tid</code> 校验）</span>
               <span id="sp-tpl-badge" class="hidden px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-semibold">已绑定</span>
             </div>
-            <div id="sp-tpl-info" class="text-[11px] text-slate-500 mt-0.5 truncate">未绑定当前活动的官方原模板（每个活动从后台第 1 步下载后绑一次，以后自动套用）</div>
+            <div id="sp-tpl-info" class="text-[11px] text-slate-500 mt-0.5 truncate">未绑定当前活动的官方原模板（可一次多选多个店铺模板，自动按 sid 归位）</div>
+            <div id="sp-tpl-all-chips" class="hidden flex-wrap gap-1 mt-1.5"></div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <input id="sp-tpl-file-input" type="file" accept=".xlsx" class="hidden">
-            <button type="button" id="btn-sp-bind-tpl" class="px-2.5 py-1.5 rounded-md text-[11px] font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">绑定原模板 (.xlsx)</button>
+            <input id="sp-tpl-file-input" type="file" accept=".xlsx" multiple class="hidden">
+            <button type="button" id="btn-sp-bind-tpl" class="px-2.5 py-1.5 rounded-md text-[11px] font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">绑定/批量绑定原模板 (.xlsx)</button>
             <button type="button" id="btn-sp-clear-tpl" class="hidden px-2 py-1.5 rounded-md text-[11px] font-medium text-rose-600 hover:bg-rose-50 transition">解除</button>
           </div>
         </div>
@@ -891,10 +892,16 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
-        <button type="button" id="btn-sp-export" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
-          <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          导出促销折扣表 (.xlsx)
-        </button>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="btn-sp-export" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            导出促销折扣表 (.xlsx)
+          </button>
+          <button type="button" id="btn-sp-export-zip" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition">
+            <i data-lucide="package" class="w-3.5 h-3.5"></i>
+            打包导出全部 ZIP
+          </button>
+        </div>
         <div class="flex items-center gap-2">
           <button type="button" id="btn-sp-test-one" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition">
             测试前 1 件
@@ -912,7 +919,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.0</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.1</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -920,7 +927,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.0（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.1（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">支持<strong>全部店铺一键批量绑定官方原模板</strong>：可一次多选所有店铺下载的 <code>products-*.xlsx</code> 模板，工作台自动读取每个文件内的 <code>sid</code>（店铺 Client-Id）与 <code>aid</code>（活动 ID）并自动归位绑定；在「全部店铺」视图下新增<strong>「打包导出全部 ZIP」</strong>，一次生成全部店铺已保留 <code>tid</code> 的回填模板。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v4.0</strong></div>
           <p class="text-slate-700">新增<strong>「按店铺+活动绑定官方原模板」</strong>（自动提取并缓存 <code>docProps/core.xml</code> 中的 <code>sid / aid / tid</code> 到 IndexedDB）：每个活动只需从 OZON 后台第 1 步下载绑定一次，之后导出时自动原地回填 <code>I</code> 列折扣、<code>J</code> 列折后价公式和 <code>K</code> 列「是」，完整保留原有 <code>tid</code> 签名与样式，直接上传后台秒通过。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1030,7 +1041,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '4.0';
+      const APP_VERSION = '4.1';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -4147,6 +4158,52 @@
           const map = await getPromoTemplatesMap();
           const key = getSpTplKey(store, actionId);
           const rec = key ? map[key] : null;
+          const allRecs = Object.values(map || {}).filter(r => r && r.bytes);
+          const allChips = document.getElementById('sp-tpl-all-chips');
+          const zipBtn = document.getElementById('btn-sp-export-zip');
+          const isAllMode = state.filters.storeId === 'all';
+
+          if (allChips) {
+            if (isAllMode && allRecs.length) {
+              allChips.classList.remove('hidden');
+              allChips.classList.add('flex');
+              allChips.innerHTML = allRecs.map(r => {
+                const st = state.stores.find(s => s.id === r.storeId);
+                return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">${escHtml(st ? st.name : r.storeId)} · ${escHtml(String(r.actionId || r.aid || ''))}</span>`;
+              }).join('');
+            } else {
+              allChips.classList.add('hidden');
+              allChips.classList.remove('flex');
+              allChips.innerHTML = '';
+            }
+          }
+          if (zipBtn) {
+            if (allRecs.length > 0 && (isAllMode || allRecs.length > 1)) {
+              zipBtn.classList.remove('hidden');
+              zipBtn.innerHTML = `<i data-lucide="package" class="w-3.5 h-3.5"></i>打包导出全部 (${allRecs.length})`;
+              if (window.lucide) lucide.createIcons();
+            } else {
+              zipBtn.classList.add('hidden');
+            }
+          }
+
+          if (isAllMode) {
+            clearBtn.classList.add('hidden');
+            bindBtn.textContent = '批量绑定原模板 (.xlsx)';
+            if (allRecs.length) {
+              badge.classList.remove('hidden');
+              badge.textContent = `已绑 ${allRecs.length} 个`;
+              info.textContent = '可继续多选添加/覆盖模板（按文件内 sid 自动对应店铺）；点下方「打包导出全部」一次性生成 ZIP。';
+              info.className = 'text-[11px] text-emerald-700 mt-0.5';
+            } else {
+              badge.classList.add('hidden');
+              info.textContent = '当前为「全部店铺」视图：可直接一次多选所有店铺下载的 products-*.xlsx，自动按 sid 归位绑定！';
+              info.className = 'text-[11px] text-slate-500 mt-0.5';
+            }
+            return;
+          }
+
+          badge.textContent = '已绑定';
           if (rec && rec.bytes) {
             badge.classList.remove('hidden');
             clearBtn.classList.remove('hidden');
@@ -4158,10 +4215,10 @@
           } else {
             badge.classList.add('hidden');
             clearBtn.classList.add('hidden');
-            bindBtn.textContent = '绑定原模板 (.xlsx)';
+            bindBtn.textContent = '绑定/批量绑定原模板 (.xlsx)';
             info.textContent = actionId
-              ? `未绑定「${store?.name || ''} · 活动 ${actionId}」的官方原模板（绑一次后以后导出自动套用）`
-              : '请先选择/填写活动 ID，或直接绑定后台第 1 步下载的原模板（会自动读取活动 ID）';
+              ? `未绑定「${store?.name || ''} · 活动 ${actionId}」的官方原模板（可一次多选批量绑定）`
+              : '请先选择/填写活动 ID，或直接多选后台第 1 步下载的原模板（会自动按 sid/aid 归位）';
             info.className = 'text-[11px] text-slate-500 mt-0.5 truncate';
           }
         };
@@ -4449,50 +4506,151 @@
           document.getElementById('sp-tpl-file-input').click();
         });
         document.getElementById('sp-tpl-file-input').addEventListener('change', async (e) => {
-          const file = e.target.files?.[0];
+          const files = Array.from(e.target.files || []);
           e.target.value = '';
-          if (!file) return;
-          const store = getSpTargetStore();
-          if (!store) { showToast('请先选择店铺', 'warning'); return; }
+          if (!files.length) return;
+          const fallbackStore = getSpTargetStore();
+          const map = await getPromoTemplatesMap();
+          const isSingle = files.length === 1;
+          const matchedMsgs = [];
+          const unmatchedMsgs = [];
+
+          for (const file of files) {
+            try {
+              const buf = await file.arrayBuffer();
+              const zip = await JSZip.loadAsync(buf);
+              const coreFile = zip.file('docProps/core.xml');
+              const coreXml = coreFile ? await coreFile.async('text') : '';
+              const meta = parseCoreXmlMeta(coreXml);
+              const sidStr = meta.sid ? String(meta.sid).trim() : '';
+              const aidFromFile = meta.aid ? String(meta.aid).trim() : '';
+              const currentAid = getSpActionId();
+              const finalAid = aidFromFile || (isSingle ? currentAid : '');
+
+              // Auto-match store by sid === store.clientId
+              let targetStore = sidStr
+                ? state.stores.find(s => String(s.clientId || '').trim() === sidStr)
+                : null;
+              if (!targetStore && isSingle) targetStore = fallbackStore;
+
+              if (!targetStore || !finalAid) {
+                unmatchedMsgs.push(`${file.name}（${!targetStore ? `sid:${sidStr || '无'}未找到对应店铺` : '缺活动ID'}）`);
+                continue;
+              }
+              if (isSingle && aidFromFile && aidFromFile !== currentAid && state.filters.storeId !== 'all') {
+                document.getElementById('sp-action-id-manual').value = aidFromFile;
+              }
+              const key = getSpTplKey(targetStore, finalAid);
+              map[key] = {
+                storeId: targetStore.id,
+                actionId: finalAid,
+                fileName: file.name,
+                sid: meta.sid || null,
+                aid: meta.aid || null,
+                tid: meta.tid || null,
+                cur: meta.cur || targetStore.currency || 'CNY',
+                updatedAt: Date.now(),
+                bytes: buf
+              };
+              const shortTid = meta.tid ? `${String(meta.tid).slice(0, 8)}...` : '无tid';
+              matchedMsgs.push(`${targetStore.name} · 活动 ${finalAid}（tid: ${shortTid}）`);
+            } catch (err) {
+              unmatchedMsgs.push(`${file.name}（读取失败：${err.message}）`);
+            }
+          }
+
+          await idbSet('promoTemplates', map);
+          await updateSpTemplateUI();
+
+          if (matchedMsgs.length) {
+            const detail = matchedMsgs.slice(0, 14).map(m => `• ${escHtml(m)}`).join('<br>');
+            const miss = unmatchedMsgs.length ? `<br><span class="text-amber-700">未匹配 ${unmatchedMsgs.length} 个：${escHtml(unmatchedMsgs.join('；'))}</span>` : '';
+            showSpResult(
+              `已自动匹配并绑定 <strong>${matchedMsgs.length}</strong> 个官方原模板：<br>${detail}${miss}`,
+              unmatchedMsgs.length ? 'warning' : 'success'
+            );
+            showToast(`批量绑定完成：成功 ${matchedMsgs.length} 个${unmatchedMsgs.length ? `，未匹配 ${unmatchedMsgs.length} 个` : ''}`, unmatchedMsgs.length ? 'warning' : 'success');
+          } else {
+            showSpResult(`未能匹配到任何模板：${escHtml(unmatchedMsgs.join('；'))}`, 'warning');
+            showToast('未匹配到对应店铺模板', 'warning');
+          }
+        });
+
+        // Batch backfill all bound templates into a single ZIP download
+        document.getElementById('btn-sp-export-zip').addEventListener('click', async () => {
+          const map = await getPromoTemplatesMap();
+          const allRecs = Object.values(map || {}).filter(r => r && r.bytes);
+          if (!allRecs.length) { showToast('尚未绑定任何官方原模板', 'warning'); return; }
+          if (!window.JSZip) { showToast('JSZip 未加载，无法打包 ZIP', 'error'); return; }
+
+          const scope = document.getElementById('sp-scope').value;
+          const mode = document.getElementById('sp-disc-mode').value;
+          const unifiedPct = Math.round(Number(document.getElementById('sp-unified-pct').value || 0));
+          const btn = document.getElementById('btn-sp-export-zip');
+          const origHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.textContent = '正在批量回填打包...';
+
           try {
-            const buf = await file.arrayBuffer();
-            const zip = await JSZip.loadAsync(buf);
-            const coreFile = zip.file('docProps/core.xml');
-            const coreXml = coreFile ? await coreFile.async('text') : '';
-            const meta = parseCoreXmlMeta(coreXml);
-            const aidFromFile = meta.aid ? String(meta.aid) : '';
-            const currentAid = getSpActionId();
-            const finalAid = aidFromFile || currentAid;
-            if (!finalAid) {
-              showToast('未从模板中读到活动 ID，请先在上方填写或选择目标活动', 'warning');
+            const outZip = new JSZip();
+            let totalFiles = 0;
+            let totalFilled = 0;
+            const summaryLines = [];
+
+            for (const rec of allRecs) {
+              const st = state.stores.find(s => s.id === rec.storeId);
+              if (!st) continue;
+              const storePool = getStoreProducts(st.id).filter(p => scope === 'selected' ? p.selected : true);
+              const valid = [];
+              storePool.forEach(p => {
+                if (!p.ozonSku) return;
+                let disc = null;
+                if (mode === 'unified') {
+                  disc = unifiedPct;
+                } else {
+                  const cur = parseNum(p.currentMaxPrice);
+                  const target = parseNum(p.newMaxPrice ?? p.tableTargetPrice);
+                  if (cur && target && cur > 0 && target < cur) disc = Math.round((1 - target / cur) * 100);
+                }
+                if (disc === null || Number.isNaN(disc) || disc < 1 || disc > 90) return;
+                valid.push({ p, sku: String(p.ozonSku), disc, currency: st.currency || 'CNY' });
+              });
+              if (!valid.length) {
+                summaryLines.push(`${st.name} · ${rec.actionId}：无符合条件的商品（已跳过）`);
+                continue;
+              }
+              const { blob, filledCount } = await backfillOzonPromoTemplate(rec.bytes, valid);
+              const fileName = `${st.name}_products-${rec.actionId}.xlsx`;
+              outZip.file(fileName, blob);
+              totalFiles++;
+              totalFilled += filledCount;
+              summaryLines.push(`${st.name} · ${rec.actionId}：回填 ${filledCount} 条`);
+            }
+
+            if (!totalFiles) {
+              showSpResult(`未生成任何文件：<br>${summaryLines.map(escHtml).join('<br>')}`, 'warning');
+              showToast('没有可回填的商品（检查 SKU 或勾选范围）', 'warning');
               return;
             }
-            if (aidFromFile && aidFromFile !== currentAid) {
-              document.getElementById('sp-action-id-manual').value = aidFromFile;
-            }
-            const map = await getPromoTemplatesMap();
-            const key = getSpTplKey(store, finalAid);
-            map[key] = {
-              storeId: store.id,
-              actionId: finalAid,
-              fileName: file.name,
-              sid: meta.sid || null,
-              aid: meta.aid || null,
-              tid: meta.tid || null,
-              cur: meta.cur || store.currency || 'CNY',
-              updatedAt: Date.now(),
-              bytes: buf
-            };
-            await idbSet('promoTemplates', map);
-            await updateSpTemplateUI();
-            const shortTid = meta.tid ? `${String(meta.tid).slice(0, 8)}...` : '无tid';
+            const zipBlob = await outZip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+            const zipName = `OZON_我的促销批量回填_${new Date().toISOString().slice(0, 10)}.zip`;
+            const url = URL.createObjectURL(zipBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = zipName;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
             showSpResult(
-              `已绑定 <strong>${store.name} · 活动 ${escHtml(finalAid)}</strong> 的官方原模板 <code>${escHtml(file.name)}</code>（tid: <code>${escHtml(shortTid)}</code>）。<br>已保存到本地浏览器，以后每次点「导出促销折扣表 (.xlsx)」都会自动保留 <code>tid</code> 原地回填！`,
+              `已打包导出 <strong>${totalFiles}</strong> 个店铺模板（累计回填 <strong>${totalFilled}</strong> 条，保留各自 <code>tid</code>）：<br>${summaryLines.map(l => `• ${escHtml(l)}`).join('<br>')}`,
               'success'
             );
-            showToast(`已绑定官方模板（活动 ${finalAid}）`, 'success');
+            showToast(`已打包导出 ${totalFiles} 个店铺模板 ZIP`, 'success');
           } catch (err) {
-            showToast(`读取模板失败：${err.message}`, 'error');
+            showToast(`批量打包失败：${err.message}`, 'error');
+          } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+            if (window.lucide) lucide.createIcons();
           }
         });
         document.getElementById('btn-sp-clear-tpl').addEventListener('click', async () => {
