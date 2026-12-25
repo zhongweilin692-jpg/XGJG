@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小林的Lotmi定价匹配与同步工作台 v4.5</title>
+  <title>小林的Lotmi定价匹配与同步工作台 v4.6</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">小林的Lotmi定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.5</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.6</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -256,8 +256,6 @@
               <option value="edited">已手动修改</option>
               <option value="synced">已同步成功</option>
               <option value="error">同步失败</option>
-              <option value="bad_strike">不宜沿用划线价（折扣≤5%）</option>
-              <option value="ok_strike">可沿用划线价</option>
             </select>
             <select id="filter-diff" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
               <option value="all">全部价差</option>
@@ -296,6 +294,10 @@
               <span>导入商品表</span>
             </button>
             <input id="input-store-file" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+            <button id="btn-filter-bad-strike" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition whitespace-nowrap" title="一键筛选当前店铺中「不可沿用当前划线价」的商品">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+              <span>不可沿用 (<span id="bad-strike-count">0</span>)</span>
+            </button>
             <button id="btn-add-product-row" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
               <i data-lucide="plus" class="w-4 h-4"></i>
               <span>手动添加货号</span>
@@ -375,8 +377,8 @@
                 </th>
                 <th class="py-3 px-3 text-right">表内目标售价</th>
                 <th class="py-3 px-3 text-right">表内建议划线价</th>
-                <th class="py-3 px-3 w-32">新最高价 (可改)</th>
-                <th class="py-2 px-3 w-36">
+                <th class="py-3 px-3 min-w-[116px] whitespace-nowrap">新最高价 (可改)</th>
+                <th class="py-2 px-3 min-w-[128px] whitespace-nowrap">
                   <div class="flex flex-col items-start gap-1">
                     <span>新划线价 (可改)</span>
                     <label class="inline-flex items-center gap-1 text-[10px] font-medium text-blue-600 cursor-pointer select-none whitespace-nowrap" title="勾选后新划线价直接沿用各商品当前的后台划线价，不再被定价表建议划线价覆盖">
@@ -927,7 +929,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.5</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.6</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -935,8 +937,12 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.5（当前版本）</strong><span class="text-slate-400">最新</span></div>
-          <p class="text-slate-700">新增<strong>「划线价沿用校验」</strong>（按 OZON 阈值计算 <code>新最高价 / 当前划线价</code>）：当新最高价在 <strong>25–620</strong> 之间且折扣 <strong>≤ 5%</strong>、或<strong>高于 620</strong> 且折扣金额 <strong>≤ 40</strong>（或新最高价 ≥ 当前划线价）时，在「新划线价」输入框下方实时标红提示 <strong>不宜沿用</strong>，否则提示 <strong>可沿用</strong>；匹配状态下拉框新增「不宜沿用划线价」一键筛选；导出 Excel 同步包含折扣率与建议。</p>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.6（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">修复「新最高价 (可改)」列宽被挤压显示不全的问题（改为自适应最小宽度 <code>min-w-[112px]</code>）；从「匹配状态」下拉框移除可沿用/不可沿用选项，改为在工具栏「导入商品表」与「手动添加货号」之间新增独立的 <strong>「不可沿用 (数量)」</strong> 一键筛选按钮。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v4.5</strong></div>
+          <p class="text-slate-700">新增<strong>「划线价沿用校验」</strong>（按 OZON 阈值计算 <code>新最高价 / 当前划线价</code>）：当新最高价在 <strong>25–620</strong> 之间且折扣 <strong>≤ 5%</strong>、或<strong>高于 620</strong> 且折扣金额 <strong>≤ 40</strong>（或新最高价 ≥ 当前划线价）时，在「新划线价」输入框下方实时标红提示 <strong>不宜沿用</strong>。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
           <div class="flex items-center justify-between"><strong class="text-slate-800">v4.4</strong></div>
@@ -1065,7 +1071,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '4.5';
+      const APP_VERSION = '4.6';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -1108,6 +1114,7 @@
           status: 'all',
           diff: 'all',
           promo: 'all',
+          onlyBadStrike: false,
           search: '',
           dateFrom: '',
           dateTo: '',
@@ -3331,8 +3338,7 @@
           if (state.filters.status === 'edited' && !p.edited) return false;
           if (state.filters.status === 'synced' && p.syncStatus !== 'synced') return false;
           if (state.filters.status === 'error' && p.syncStatus !== 'error') return false;
-          if (state.filters.status === 'bad_strike' && calcStrikeKeepStatus(p).status !== 'must_change') return false;
-          if (state.filters.status === 'ok_strike' && calcStrikeKeepStatus(p).status !== 'ok') return false;
+          if (state.filters.onlyBadStrike && calcStrikeKeepStatus(p).status !== 'must_change') return false;
           if (dFrom || dTo) {
             if (!p.createdAt) return false;
             if (dFrom && p.createdAt < dFrom) return false;
@@ -3372,6 +3378,17 @@
         document.getElementById('stat-pending-count').textContent = pending;
         const unmatchedBtnCnt = document.getElementById('unmatched-export-count');
         if (unmatchedBtnCnt) unmatchedBtnCnt.textContent = unmatchedView;
+        const badStrikeCntEl = document.getElementById('bad-strike-count');
+        if (badStrikeCntEl) {
+          const badCnt = viewProducts.filter(p => calcStrikeKeepStatus(p).status === 'must_change').length;
+          badStrikeCntEl.textContent = badCnt;
+        }
+        const badBtn = document.getElementById('btn-filter-bad-strike');
+        if (badBtn) {
+          badBtn.className = state.filters.onlyBadStrike
+            ? 'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-rose-600 border border-rose-600 rounded-lg hover:bg-rose-700 transition whitespace-nowrap shadow-sm'
+            : 'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition whitespace-nowrap';
+        }
         document.getElementById('selected-count').textContent = selected;
         document.getElementById('selected-del-count').textContent = selected;
         document.getElementById('selected-store-count').textContent = selectedStores;
@@ -3517,11 +3534,11 @@
               <td class="py-2.5 px-3 text-xs font-mono ${p.matchedSku ? 'text-blue-700' : 'text-slate-400'} whitespace-nowrap">${escHtml(p.matchedSku || '—')}${p.matchType === 'fuzzy' ? ' <span class="inline-flex items-center px-1 py-0 rounded text-[10px] font-sans font-medium bg-amber-50 text-amber-700 border border-amber-200" title="已通过忽略 @ 后缀模糊匹配">模糊</span>' : ''}</td>
               <td class="py-2.5 px-3 text-xs text-right text-slate-700 num-input">${fmtNum(p.tableTargetPrice)}</td>
               <td class="py-2.5 px-3 text-xs text-right text-slate-500 num-input">${fmtNum(p.tableStrikePrice)}</td>
-              <td class="py-2 px-3">
-                <input type="number" step="0.01" data-field="newMaxPrice" value="${p.newMaxPrice ?? ''}" placeholder="输入" class="inline-price w-full text-xs border ${p.edited ? 'border-amber-400 bg-amber-50/40' : 'border-slate-300'} rounded-md px-2 py-1.5 text-right num-input focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <td class="py-2 px-3 min-w-[116px]">
+                <input type="number" step="0.01" data-field="newMaxPrice" value="${p.newMaxPrice ?? ''}" placeholder="输入" class="inline-price w-full min-w-[96px] text-xs border ${p.edited ? 'border-amber-400 bg-amber-50/40' : 'border-slate-300'} rounded-md px-2 py-1.5 text-right num-input focus:outline-none focus:ring-2 focus:ring-blue-500">
               </td>
-              <td class="py-2 px-3">
-                <input type="number" step="0.01" data-field="newOldPrice" value="${p.newOldPrice ?? ''}" placeholder="输入" class="inline-price w-full text-xs border ${p.edited ? 'border-amber-400 bg-amber-50/40' : 'border-slate-300'} rounded-md px-2 py-1.5 text-right num-input focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <td class="py-2 px-3 min-w-[128px]">
+                <input type="number" step="0.01" data-field="newOldPrice" value="${p.newOldPrice ?? ''}" placeholder="输入" class="inline-price w-full min-w-[104px] text-xs border ${p.edited ? 'border-amber-400 bg-amber-50/40' : 'border-slate-300'} rounded-md px-2 py-1.5 text-right num-input focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <div class="cell-strike-hint">${renderStrikeKeepHintHtml(p)}</div>
               </td>
               <td class="py-2.5 px-3 text-xs text-right whitespace-nowrap cell-diff">${renderDiffHtml(p)}</td>
@@ -4186,6 +4203,7 @@
             state.filters.status = 'all';
             state.filters.diff = 'all';
             state.filters.promo = 'all';
+            state.filters.onlyBadStrike = false;
             state.filters.search = '';
             state.filters.dateFrom = '';
             state.filters.dateTo = '';
@@ -4944,6 +4962,12 @@
 
         const addProdModal = document.getElementById('add-product-modal');
         const closeAddProdModal = () => { addProdModal.classList.add('hidden'); addProdModal.classList.remove('flex'); };
+        document.getElementById('btn-filter-bad-strike').addEventListener('click', () => {
+          state.filters.onlyBadStrike = !state.filters.onlyBadStrike;
+          state.filters.page = 1;
+          renderWorkbench();
+          updateCounters();
+        });
         document.getElementById('btn-add-product-row').addEventListener('click', () => {
           renderStoreFilterOptions();
           addProdModal.classList.remove('hidden');
