@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台 v4.1</title>
+  <title>OZON 定价匹配与同步工作台 v4.2</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.1</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.2</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -919,7 +919,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.1</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.2</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -927,7 +927,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.1（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.2（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700"><strong>紧急修复：</strong>修复官方原模板回填引擎中正则转义字符损坏导致「命中并更新 0 条」的 Bug（涉及 <code>sharedStrings</code> 读取、行匹配与单元格 <code>I/J/K</code> 写入），并已用真实 OZON 模板实测验证可准确命中并写入折扣、折后价公式及「参与促销活动 = 是」。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v4.1</strong></div>
           <p class="text-slate-700">支持<strong>全部店铺一键批量绑定官方原模板</strong>：可一次多选所有店铺下载的 <code>products-*.xlsx</code> 模板，工作台自动读取每个文件内的 <code>sid</code>（店铺 Client-Id）与 <code>aid</code>（活动 ID）并自动归位绑定；在「全部店铺」视图下新增<strong>「打包导出全部 ZIP」</strong>，一次生成全部店铺已保留 <code>tid</code> 的回填模板。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1041,7 +1045,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '4.1';
+      const APP_VERSION = '4.2';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -4235,10 +4239,10 @@
           const ssFile = zip.file('xl/sharedStrings.xml');
           if (ssFile) {
             const ssXml = await ssFile.async('text');
-            const siRe = /<si[^>]*>([\s\S]*?)<\/si>/g;
+            const siRe = /<si\b[^>]*>([\s\S]*?)<\/si>/g;
             let sm;
             while ((sm = siRe.exec(ssXml)) !== null) {
-              const tRe = /<t[^>]*>([\s\S]*?)<\/t>/g;
+              const tRe = /<t\b[^>]*>([\s\S]*?)<\/t>/g;
               let tm;
               let buf = '';
               while ((tm = tRe.exec(sm[1])) !== null) buf += decodeXmlEntities(tm[1]);
@@ -4260,13 +4264,13 @@
             const m = rowXml.match(re);
             if (!m) return '';
             const cellXml = m[0];
-            const isShared = /t="s"/.test(cellXml);
-            const isInline = /t="inlineStr"/.test(cellXml);
+            const isShared = /\bt="s"/.test(cellXml);
+            const isInline = /\bt="inlineStr"/.test(cellXml);
             if (isInline) {
-              const tm = cellXml.match(/<t[^>]*>([\s\S]*?)<\/t>/);
+              const tm = cellXml.match(/<t\b[^>]*>([\s\S]*?)<\/t>/);
               return tm ? decodeXmlEntities(tm[1]) : '';
             }
-            const vm = cellXml.match(/<v[^>]*>([\s\S]*?)<\/v>/);
+            const vm = cellXml.match(/<v\b[^>]*>([\s\S]*?)<\/v>/);
             if (!vm) return '';
             if (isShared) return sharedStrings[Number(vm[1])] ?? '';
             return decodeXmlEntities(vm[1]);
@@ -4277,7 +4281,7 @@
             const m = rowXml.match(cellRe);
             if (m) {
               const allAttrs = (m[1] + ' ' + m[2]).trim();
-              const styleMatch = allAttrs.match(/s="(\d+)"/);
+              const styleMatch = allAttrs.match(/\bs="(\d+)"/);
               const sAttr = styleMatch ? ` s="${styleMatch[1]}"` : '';
               const replacement = `<c r="${colLetter}${rowNum}"${sAttr}${extraAttrs}>${newInnerXml}</c>`;
               return rowXml.replace(cellRe, replacement);
@@ -4289,7 +4293,7 @@
           let sheetXml = await zip.file(sheetPath).async('text');
           let filledCount = 0;
 
-          sheetXml = sheetXml.replace(/<row[^>]*r="(\d+)"[^>]*>[\s\S]*?<\/row>/g, (rowXml, rNumStr) => {
+          sheetXml = sheetXml.replace(/<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>/g, (rowXml, rNumStr) => {
             const rowNum = Number(rNumStr);
             if (rowNum < 2) return rowXml;
             const skuVal = String(getCellVal(rowXml, 'B') || '').trim();
