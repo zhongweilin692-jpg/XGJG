@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台 v3.9</title>
+  <title>OZON 定价匹配与同步工作台 v4.0</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.9</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.0</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -856,6 +856,21 @@
 
         <div id="sp-result-box" class="hidden px-3 py-2.5 rounded-lg border text-xs leading-relaxed"></div>
 
+        <div id="sp-template-card" class="px-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="font-medium text-slate-700 flex items-center gap-1.5">
+              <span>官方原模板绑定（保留 <code>tid</code> 校验）</span>
+              <span id="sp-tpl-badge" class="hidden px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-semibold">已绑定</span>
+            </div>
+            <div id="sp-tpl-info" class="text-[11px] text-slate-500 mt-0.5 truncate">未绑定当前活动的官方原模板（每个活动从后台第 1 步下载后绑一次，以后自动套用）</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input id="sp-tpl-file-input" type="file" accept=".xlsx" class="hidden">
+            <button type="button" id="btn-sp-bind-tpl" class="px-2.5 py-1.5 rounded-md text-[11px] font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">绑定原模板 (.xlsx)</button>
+            <button type="button" id="btn-sp-clear-tpl" class="hidden px-2 py-1.5 rounded-md text-[11px] font-medium text-rose-600 hover:bg-rose-50 transition">解除</button>
+          </div>
+        </div>
+
         <div class="border border-slate-200 rounded-lg overflow-hidden">
           <div class="bg-slate-50 px-3 py-1.5 text-[11px] font-medium text-slate-600 border-b border-slate-200">预览（前 8 条有效商品）</div>
           <div class="overflow-x-auto max-h-48 overflow-y-auto custom-scrollbar">
@@ -897,7 +912,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.9</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.0</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -905,7 +920,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.9（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.0（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">新增<strong>「按店铺+活动绑定官方原模板」</strong>（自动提取并缓存 <code>docProps/core.xml</code> 中的 <code>sid / aid / tid</code> 到 IndexedDB）：每个活动只需从 OZON 后台第 1 步下载绑定一次，之后导出时自动原地回填 <code>I</code> 列折扣、<code>J</code> 列折后价公式和 <code>K</code> 列「是」，完整保留原有 <code>tid</code> 签名与样式，直接上传后台秒通过。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v3.9</strong></div>
           <p class="text-slate-700">「导出促销折扣表 (.xlsx)」已 1:1 对齐 OZON 后台「我的促销活动」上传模板：子表名 <code>商品和价格</code>、完整 12 列原样表头、<code>SKU</code> 文本格式、<code>最高价格</code> / <code>本次促销活动折扣，%</code>、<code>本次促销活动最高价格</code> 自动联动公式及 <code>参与促销活动 = 是</code>，文件名按 <code>products-{活动ID}.xlsx</code> 生成，导出即可直接上传后台。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1011,7 +1030,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '3.9';
+      const APP_VERSION = '4.0';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -4089,12 +4108,163 @@
           });
           return { store, total: sameStorePool.length, valid, skippedNoSku, skippedBadDisc };
         };
+        // ---------- Official Promo Template Binding (preserves OZON core.xml tid) ----------
+        let promoTemplatesCache = null;
+        const getPromoTemplatesMap = async () => {
+          if (promoTemplatesCache) return promoTemplatesCache;
+          try {
+            const saved = await idbGet('promoTemplates');
+            promoTemplatesCache = (saved && typeof saved === 'object') ? saved : {};
+          } catch (_) {
+            promoTemplatesCache = {};
+          }
+          return promoTemplatesCache;
+        };
+        const getSpTplKey = (store, actionId) => {
+          if (!store || !actionId) return '';
+          return `${store.id}::${String(actionId).trim()}`;
+        };
+        const parseCoreXmlMeta = (coreXml) => {
+          if (!coreXml) return {};
+          const m = coreXml.match(/<dc:description[^>]*>([\s\S]*?)<\/dc:description>/i);
+          if (!m) return {};
+          const decoded = decodeXmlEntities(m[1]).trim();
+          try {
+            return JSON.parse(decoded);
+          } catch (_) {
+            return {};
+          }
+        };
+        const updateSpTemplateUI = async () => {
+          const store = getSpTargetStore();
+          const actionId = getSpActionId();
+          const badge = document.getElementById('sp-tpl-badge');
+          const info = document.getElementById('sp-tpl-info');
+          const bindBtn = document.getElementById('btn-sp-bind-tpl');
+          const clearBtn = document.getElementById('btn-sp-clear-tpl');
+          if (!badge || !info || !bindBtn || !clearBtn) return;
+
+          const map = await getPromoTemplatesMap();
+          const key = getSpTplKey(store, actionId);
+          const rec = key ? map[key] : null;
+          if (rec && rec.bytes) {
+            badge.classList.remove('hidden');
+            clearBtn.classList.remove('hidden');
+            bindBtn.textContent = '更换模板';
+            const shortTid = rec.tid ? `${String(rec.tid).slice(0, 8)}...` : '已保留';
+            const tStr = rec.updatedAt ? new Date(rec.updatedAt).toLocaleString('zh-CN', { hour12: false }) : '';
+            info.textContent = `${rec.fileName} · tid: ${shortTid}${rec.aid ? ` · 活动ID: ${rec.aid}` : ''}${tStr ? `（${tStr}）` : ''}`;
+            info.className = 'text-[11px] text-emerald-700 mt-0.5 truncate';
+          } else {
+            badge.classList.add('hidden');
+            clearBtn.classList.add('hidden');
+            bindBtn.textContent = '绑定原模板 (.xlsx)';
+            info.textContent = actionId
+              ? `未绑定「${store?.name || ''} · 活动 ${actionId}」的官方原模板（绑一次后以后导出自动套用）`
+              : '请先选择/填写活动 ID，或直接绑定后台第 1 步下载的原模板（会自动读取活动 ID）';
+            info.className = 'text-[11px] text-slate-500 mt-0.5 truncate';
+          }
+        };
+
+        const backfillOzonPromoTemplate = async (tplBytes, validItems) => {
+          const zip = await JSZip.loadAsync(tplBytes);
+          const sheetPath = zip.file('xl/worksheets/sheet1.xml')
+            ? 'xl/worksheets/sheet1.xml'
+            : Object.keys(zip.files).find(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k));
+          if (!sheetPath) throw new Error('模板中未找到工作表 XML');
+
+          // Read sharedStrings for matching SKU (col B) and offer_id (col C)
+          const sharedStrings = [];
+          const ssFile = zip.file('xl/sharedStrings.xml');
+          if (ssFile) {
+            const ssXml = await ssFile.async('text');
+            const siRe = /<si[^>]*>([\s\S]*?)<\/si>/g;
+            let sm;
+            while ((sm = siRe.exec(ssXml)) !== null) {
+              const tRe = /<t[^>]*>([\s\S]*?)<\/t>/g;
+              let tm;
+              let buf = '';
+              while ((tm = tRe.exec(sm[1])) !== null) buf += decodeXmlEntities(tm[1]);
+              sharedStrings.push(buf);
+            }
+          }
+
+          const bySku = new Map();
+          const byOffer = new Map();
+          validItems.forEach(it => {
+            if (it.sku) bySku.set(String(it.sku).trim(), it);
+            if (it.p?.offerId) byOffer.set(normalizeKey(it.p.offerId), it);
+          });
+
+          const getCellVal = (rowXml, colLetter) => {
+            const re = new RegExp(`<c\b[^>]*\br="${colLetter}\d+"[^>]*>(?:[\s\S]*?<\/c>|)`, 'i');
+            const selfRe = new RegExp(`<c\b[^>]*\br="${colLetter}\d+"[^>]*/>`, 'i');
+            if (selfRe.test(rowXml)) return '';
+            const m = rowXml.match(re);
+            if (!m) return '';
+            const cellXml = m[0];
+            const isShared = /t="s"/.test(cellXml);
+            const isInline = /t="inlineStr"/.test(cellXml);
+            if (isInline) {
+              const tm = cellXml.match(/<t[^>]*>([\s\S]*?)<\/t>/);
+              return tm ? decodeXmlEntities(tm[1]) : '';
+            }
+            const vm = cellXml.match(/<v[^>]*>([\s\S]*?)<\/v>/);
+            if (!vm) return '';
+            if (isShared) return sharedStrings[Number(vm[1])] ?? '';
+            return decodeXmlEntities(vm[1]);
+          };
+
+          const upsertCellInRow = (rowXml, colLetter, rowNum, newInnerXml, extraAttrs = '') => {
+            const cellRe = new RegExp(`<c\b([^>]*?)\br="${colLetter}${rowNum}"([^>]*?)(?:\/>|>[\s\S]*?<\/c>)`, 'i');
+            const m = rowXml.match(cellRe);
+            if (m) {
+              const allAttrs = (m[1] + ' ' + m[2]).trim();
+              const styleMatch = allAttrs.match(/s="(\d+)"/);
+              const sAttr = styleMatch ? ` s="${styleMatch[1]}"` : '';
+              const replacement = `<c r="${colLetter}${rowNum}"${sAttr}${extraAttrs}>${newInnerXml}</c>`;
+              return rowXml.replace(cellRe, replacement);
+            }
+            // Insert before </row>
+            return rowXml.replace('</row>', `<c r="${colLetter}${rowNum}"${extraAttrs}>${newInnerXml}</c></row>`);
+          };
+
+          let sheetXml = await zip.file(sheetPath).async('text');
+          let filledCount = 0;
+
+          sheetXml = sheetXml.replace(/<row[^>]*r="(\d+)"[^>]*>[\s\S]*?<\/row>/g, (rowXml, rNumStr) => {
+            const rowNum = Number(rNumStr);
+            if (rowNum < 2) return rowXml;
+            const skuVal = String(getCellVal(rowXml, 'B') || '').trim();
+            const offVal = String(getCellVal(rowXml, 'C') || '').trim();
+            const hit = (skuVal && bySku.get(skuVal)) || (offVal && byOffer.get(normalizeKey(offVal))) || null;
+            if (!hit) return rowXml;
+
+            const hNum = parseNum(getCellVal(rowXml, 'H')) ?? parseNum(hit.p?.currentMaxPrice) ?? 0;
+            const discNum = Number(hit.disc);
+            const calcVal = Math.max(Number((hNum * (1 - discNum / 100)).toFixed(2)), 0.01);
+
+            let updated = rowXml;
+            updated = upsertCellInRow(updated, 'I', rowNum, `<v>${discNum}</v>`);
+            updated = upsertCellInRow(updated, 'J', rowNum, `<f>MAX(ROUND(H${rowNum}*(1-I${rowNum}/100),2),0.01)</f><v>${calcVal}</v>`);
+            updated = upsertCellInRow(updated, 'K', rowNum, `<is><t>是</t></is>`, ' t="inlineStr"');
+            filledCount++;
+            return updated;
+          });
+
+          zip.file(sheetPath, sheetXml);
+          // Leave docProps/core.xml (with tid, sid, aid) & styles completely untouched!
+          const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+          return { blob, filledCount };
+        };
+
         const getSpActionId = () => {
           const manual = document.getElementById('sp-action-id-manual').value.trim();
           return manual || document.getElementById('sp-action-select').value.trim();
         };
         const renderSpPreview = () => {
           const { store, total, valid, skippedNoSku, skippedBadDisc } = getSpItems();
+          updateSpTemplateUI();
           document.getElementById('sp-store-badge').textContent = store ? `${store.name} (${store.currency || 'CNY'})` : '未选择店铺';
           const mode = document.getElementById('sp-disc-mode').value;
           document.getElementById('sp-unified-wrap').classList.toggle('hidden', mode !== 'unified');
@@ -4275,10 +4445,106 @@
         });
         document.getElementById('btn-sp-test-one').addEventListener('click', () => submitSpBatch(true));
         document.getElementById('btn-sp-submit').addEventListener('click', () => submitSpBatch(false));
-        document.getElementById('btn-sp-export').addEventListener('click', () => {
+        document.getElementById('btn-sp-bind-tpl').addEventListener('click', () => {
+          document.getElementById('sp-tpl-file-input').click();
+        });
+        document.getElementById('sp-tpl-file-input').addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          const store = getSpTargetStore();
+          if (!store) { showToast('请先选择店铺', 'warning'); return; }
+          try {
+            const buf = await file.arrayBuffer();
+            const zip = await JSZip.loadAsync(buf);
+            const coreFile = zip.file('docProps/core.xml');
+            const coreXml = coreFile ? await coreFile.async('text') : '';
+            const meta = parseCoreXmlMeta(coreXml);
+            const aidFromFile = meta.aid ? String(meta.aid) : '';
+            const currentAid = getSpActionId();
+            const finalAid = aidFromFile || currentAid;
+            if (!finalAid) {
+              showToast('未从模板中读到活动 ID，请先在上方填写或选择目标活动', 'warning');
+              return;
+            }
+            if (aidFromFile && aidFromFile !== currentAid) {
+              document.getElementById('sp-action-id-manual').value = aidFromFile;
+            }
+            const map = await getPromoTemplatesMap();
+            const key = getSpTplKey(store, finalAid);
+            map[key] = {
+              storeId: store.id,
+              actionId: finalAid,
+              fileName: file.name,
+              sid: meta.sid || null,
+              aid: meta.aid || null,
+              tid: meta.tid || null,
+              cur: meta.cur || store.currency || 'CNY',
+              updatedAt: Date.now(),
+              bytes: buf
+            };
+            await idbSet('promoTemplates', map);
+            await updateSpTemplateUI();
+            const shortTid = meta.tid ? `${String(meta.tid).slice(0, 8)}...` : '无tid';
+            showSpResult(
+              `已绑定 <strong>${store.name} · 活动 ${escHtml(finalAid)}</strong> 的官方原模板 <code>${escHtml(file.name)}</code>（tid: <code>${escHtml(shortTid)}</code>）。<br>已保存到本地浏览器，以后每次点「导出促销折扣表 (.xlsx)」都会自动保留 <code>tid</code> 原地回填！`,
+              'success'
+            );
+            showToast(`已绑定官方模板（活动 ${finalAid}）`, 'success');
+          } catch (err) {
+            showToast(`读取模板失败：${err.message}`, 'error');
+          }
+        });
+        document.getElementById('btn-sp-clear-tpl').addEventListener('click', async () => {
+          const store = getSpTargetStore();
+          const actionId = getSpActionId();
+          const key = getSpTplKey(store, actionId);
+          if (!key) return;
+          const map = await getPromoTemplatesMap();
+          delete map[key];
+          await idbSet('promoTemplates', map);
+          await updateSpTemplateUI();
+          showToast('已解除当前活动的模板绑定', 'info');
+        });
+
+        document.getElementById('btn-sp-export').addEventListener('click', async () => {
           const { store, valid } = getSpItems();
           if (!valid.length) { showToast('没有可导出的商品', 'warning'); return; }
           const actionId = getSpActionId();
+          const map = await getPromoTemplatesMap();
+          const key = getSpTplKey(store, actionId);
+          const tplRec = key ? map[key] : null;
+
+          // Preferred path: in-place backfill onto bound official OZON template (keeps docProps/core.xml tid intact!)
+          if (tplRec && tplRec.bytes && window.JSZip) {
+            const expBtn = document.getElementById('btn-sp-export');
+            const origText = expBtn.innerHTML;
+            expBtn.disabled = true;
+            expBtn.textContent = '回填模板中...';
+            try {
+              const { blob, filledCount } = await backfillOzonPromoTemplate(tplRec.bytes, valid);
+              const outName = `products-${actionId || tplRec.aid || 'promo'}.xlsx`;
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = outName;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+              const shortTid = tplRec.tid ? `${String(tplRec.tid).slice(0, 8)}...` : '已保留';
+              showSpResult(
+                `已按官方原模板回填导出 <strong>${outName}</strong>！<br>共命中并更新 <strong>${filledCount}</strong> 条商品的折扣与公式，完整保留原文件 <code>tid: ${escHtml(shortTid)}</code> 校验信息，可直接上传到 OZON 后台第 2 步。`,
+                filledCount > 0 ? 'success' : 'warning'
+              );
+              showToast(`已回填官方模板 ${filledCount} 条（保留 tid）`, filledCount > 0 ? 'success' : 'warning');
+              return;
+            } catch (err) {
+              showToast(`回填原模板失败，已切换为通用导出：${err.message}`, 'warning');
+            } finally {
+              expBtn.disabled = false;
+              expBtn.innerHTML = origText;
+            }
+          }
+
           const cur = (store?.currency || 'CNY').toUpperCase();
           const headers = [
             'ProductID',
