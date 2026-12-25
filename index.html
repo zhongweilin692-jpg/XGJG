@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台 v3.3</title>
+  <title>OZON 定价匹配与同步工作台 v3.4</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.3</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.4</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -294,9 +294,9 @@
               <i data-lucide="plus" class="w-4 h-4"></i>
               <span>手动添加货号</span>
             </button>
-            <button id="btn-quick-sync-pricing" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition" title="从已绑定的本地定价表同步最新数据并自动重新匹配">
-              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-              <span>同步定价表</span>
+            <button id="btn-quick-sync-pricing" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition disabled:opacity-75 disabled:cursor-wait" title="从已绑定的本地定价表同步最新数据并自动重新匹配">
+              <span id="quick-sync-icon-wrap" class="inline-flex items-center justify-center"><i data-lucide="refresh-cw" class="w-4 h-4"></i></span>
+              <span id="quick-sync-label">同步定价表</span>
             </button>
             <button id="btn-run-match" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition">
               <i data-lucide="git-compare" class="w-4 h-4"></i>
@@ -799,7 +799,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.3</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.4</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -807,7 +807,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.3（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.4（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">「同步定价表」体验与速度全面优化：点击后按钮图标立即旋转并防重复点击；针对超大 .xlsx 定价表跳过冗余的 SheetJS 全量预解析，直接走极速 JSZip 流式读取子表与数据；原始文件改为后台异步写入 IndexedDB 不再阻塞解析；新增并发锁避免自动监听与手动同步冲突，解析完成后才更新时间戳，更稳定。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v3.3</strong></div>
           <p class="text-slate-700">修复改价后在「涨价/降价/有价差」筛选下商品被清空消失的问题：修改成功后商品仍保留在当前视图中，实时更新当前价、价差（0.00 / 0.0%）与「已同步」状态；同时优化筛选无结果时的空状态提示，支持一键重置筛选条件。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -889,7 +893,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '3.3';
+      const APP_VERSION = '3.4';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -908,6 +912,7 @@
       const state = {
         activeTab: 'workbench',
         isJobRunning: false,
+        isSyncingPricing: false,
         keepVisibleSyncedIds: new Set(),
         concurrency: 4,
         mapping: { ...DEFAULT_MAPPING },
@@ -1454,7 +1459,43 @@
         }
       }
 
+      function setQuickSyncLoading(loading, labelText = '同步定价表') {
+        const btn = document.getElementById('btn-quick-sync-pricing');
+        const iconWrap = document.getElementById('quick-sync-icon-wrap');
+        const label = document.getElementById('quick-sync-label');
+        if (btn) btn.disabled = !!loading;
+        if (iconWrap) iconWrap.classList.toggle('animate-spin', !!loading);
+        if (label) label.textContent = labelText;
+      }
+
+      async function readXlsxSheetNamesFast(arrayBuffer) {
+        if (!window.JSZip) return null;
+        try {
+          const zip = await JSZip.loadAsync(arrayBuffer);
+          const wbFile = zip.file('xl/workbook.xml');
+          if (!wbFile) return null;
+          const wbXml = await wbFile.async('text');
+          const names = [];
+          const re = /<sheet[^>]*name="([^"]+)"/gi;
+          let m;
+          while ((m = re.exec(wbXml)) !== null) {
+            names.push(decodeXmlEntities(m[1]));
+          }
+          return names.length ? names : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function nextFrameYield() {
+        return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      }
+
       async function syncFromLinkedPricingFile(force = true, isInitialBind = false) {
+        if (state.isSyncingPricing) {
+          if (force) showToast('正在同步定价表中，请稍候完成后再点击', 'info');
+          return;
+        }
         if (!state.linkedFileHandle) {
           if (force) {
             showToast('尚未绑定本地定价表，请先点击「绑定本地定价表」选择文件', 'info');
@@ -1462,7 +1503,12 @@
           }
           return;
         }
+
+        state.isSyncingPricing = true;
+        setQuickSyncLoading(true, '同步中...');
+        const tStart = performance.now();
         try {
+          await nextFrameYield();
           if (typeof state.linkedFileHandle.queryPermission === 'function') {
             let perm = await state.linkedFileHandle.queryPermission({ mode: 'read' });
             if (perm !== 'granted' && force) {
@@ -1479,35 +1525,68 @@
             return; // no change on disk
           }
 
-          state.linkedFileLastModified = lastMod;
-          scheduleSave(true);
-          renderLinkedFileStatus();
+          setQuickSyncLoading(true, '读取文件中...');
+          await nextFrameYield();
 
           const buf = await file.arrayBuffer();
           const bufCopy = buf.slice(0);
           state.rawArrayBuffer = bufCopy;
-          const wb = XLSX.read(new Uint8Array(bufCopy), { type: 'array', cellText: true, cellDates: false });
-          state.rawWorkbook = wb;
           state.pricingFileName = file.name;
-          state.detectedSheets = wb.SheetNames || [];
-          await idbSet('rawWorkbookBytes', bufCopy);
+
+          const isXlsx = /\.xlsx$/i.test(file.name);
+          let wb = null;
+          let sheetNames = null;
+
+          // Fast path: for .xlsx files, skip slow redundant SheetJS full workbook parse
+          if (isXlsx && window.JSZip) {
+            sheetNames = await readXlsxSheetNamesFast(bufCopy);
+            if (sheetNames && sheetNames.length) {
+              wb = { SheetNames: sheetNames, Sheets: {}, _lazyXlsx: true };
+            }
+          }
+          if (!wb) {
+            wb = XLSX.read(new Uint8Array(bufCopy), { type: 'array', cellText: true, cellDates: false });
+            sheetNames = wb.SheetNames || [];
+          }
+
+          state.rawWorkbook = wb;
+          state.detectedSheets = sheetNames || [];
 
           document.getElementById('pricing-file-name').textContent = file.name;
           document.getElementById('pricing-file-badge').classList.remove('hidden');
           renderDetectedSheets();
+
+          setQuickSyncLoading(true, '解析匹配中...');
+          await nextFrameYield();
           await parseActiveSheet();
 
           if (state.pricingRows.length && getAllProducts('all').length) {
             runMatching(false, 'all');
           }
+
+          // Commit timestamp & save only after successful parse
+          state.linkedFileLastModified = lastMod;
+          markDirty('pricing');
+          scheduleSave(true);
+          renderLinkedFileStatus();
+
+          // Persist raw file bytes asynchronously so UI finishes immediately
+          idbSet('rawWorkbookBytes', bufCopy).catch(saveErr => {
+            console.warn('后台缓存定价表原始字节失败:', saveErr);
+          });
+
+          const elapsed = ((performance.now() - tStart) / 1000).toFixed(1);
           const actionLabel = isInitialBind ? '绑定并同步成功' : '已同步最新定价表';
-          showToast(`${actionLabel}：${file.name}`, 'success');
-          addLog('success', actionLabel, `文件「${file.name}」，修改时间：${new Date(lastMod).toLocaleString('zh-CN', { hour12: false })}`);
+          showToast(`${actionLabel}：${file.name}（${state.pricingRows.length} 条，耗时 ${elapsed}s）`, 'success');
+          addLog('success', actionLabel, `文件「${file.name}」，解析 ${state.pricingRows.length} 条，耗时 ${elapsed}s，修改时间：${new Date(lastMod).toLocaleString('zh-CN', { hour12: false })}`);
         } catch (err) {
           if (force) {
             showToast(`同步失败：${err.message}`, 'error');
             addLog('error', '本地定价表同步失败', err.message);
           }
+        } finally {
+          state.isSyncingPricing = false;
+          setQuickSyncLoading(false, '同步定价表');
         }
       }
 
@@ -1824,13 +1903,13 @@
           return;
         }
 
-        const ws = state.rawWorkbook.Sheets[actualSheet];
+        const ws = state.rawWorkbook.Sheets ? state.rawWorkbook.Sheets[actualSheet] : null;
 
         // Build rowMap directly from cell keys so blank rows / wrong !ref never shift row numbers
         const rowMap = new Map(); // 1-based Excel row number -> array of cell texts
         let maxRow = 0;
         let totalCells = 0;
-        const cellKeys = Object.keys(ws).filter(k => k[0] !== '!');
+        const cellKeys = ws ? Object.keys(ws).filter(k => k[0] !== '!') : [];
         for (let k = 0; k < cellKeys.length; k++) {
           const addr = cellKeys[k];
           const cell = ws[addr];
