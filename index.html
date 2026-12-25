@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台 v3.7</title>
+  <title>OZON 定价匹配与同步工作台 v3.8</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.7</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.8</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -897,7 +897,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.7</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.8</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -905,7 +905,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.7（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.8（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">修复「我的促销活动」列表解析兼容问题：兼容 <code>items / list / actions / action_id</code> 等多种返回结构与请求参数，若仍为空会在弹窗内直接显示接口返回摘要以便排查；新增弹窗内一键「补全 OZON SKU」按钮，旧缓存商品无需重拉全部商品即可直接补全 SKU。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v3.7</strong></div>
           <p class="text-slate-700">新增「加入我的促销」批量设置折扣弹窗：支持拉取店铺自建活动列表、统一填写折扣或按定价表目标价自动反算折扣、实时预览、<strong>先测试前 1 件</strong>、API 批量提交（<code>/v1/seller-actions/products/add</code>）及一键「导出促销折扣表 (.xlsx)」兜底（自动识别 OZON 404/no activated products found 限制）。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1003,7 +1007,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '3.7';
+      const APP_VERSION = '3.8';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -2453,6 +2457,62 @@
         return `<span class="text-slate-300 text-[11px]">—</span>`;
       }
 
+      function extractSellerActionsFromResponse(data) {
+        if (!data) return [];
+        const candidates = [
+          data?.result?.actions,
+          data?.result?.items,
+          data?.result?.list,
+          data?.actions,
+          data?.items,
+          data?.list,
+          Array.isArray(data?.result) ? data.result : null,
+          Array.isArray(data) ? data : null
+        ];
+        let arr = candidates.find(x => Array.isArray(x) && x.length > 0)
+          || candidates.find(x => Array.isArray(x));
+        if (!arr && data && typeof data === 'object') {
+          const nested = Object.values(data.result || data).find(v => Array.isArray(v) && v.length > 0);
+          if (nested) arr = nested;
+        }
+        if (!Array.isArray(arr)) return [];
+        return arr.map(a => {
+          if (!a || typeof a !== 'object') return null;
+          const id = a.id ?? a.action_id ?? a.actionId ?? a.promo_id ?? null;
+          if (id === null || id === undefined || id === '') return null;
+          const stateRaw = String(a.state || a.status || a.activity_status || '').toUpperCase();
+          return {
+            raw: a,
+            id,
+            title: a.title || a.name || a.action_name || a.description || `我的促销#${id}`,
+            state: stateRaw,
+            isActive: a.is_active !== false && !['ARCHIVED', 'DELETED', 'FINISHED', 'ENDED'].includes(stateRaw),
+            discount_percent: a.discount_percent ?? a.discount ?? null
+          };
+        }).filter(Boolean);
+      }
+
+      async function fetchSellerActionsListRaw(store) {
+        const payloads = [
+          { limit: 100, offset: 0 },
+          { filter: {}, limit: 100, offset: 0 },
+          {}
+        ];
+        let lastData = null;
+        let lastErr = null;
+        for (const p of payloads) {
+          try {
+            const data = await ozonPost(store, '/v1/seller-actions/list', p);
+            lastData = data;
+            const parsed = extractSellerActionsFromResponse(data);
+            if (parsed.length > 0) return { actions: parsed, raw: data, err: null };
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        return { actions: [], raw: lastData, err: lastErr };
+      }
+
       async function fetchStorePromotions(store) {
         const products = getStoreProducts(store.id);
         if (!products.length) return { activeActions: 0, sellerActionsCount: 0, inPromoCount: 0, sellerInPromoCount: 0, exitedCount: 0, sellerWarn: '' };
@@ -2498,17 +2558,12 @@
         let sellerActions = [];
         let sellerWarn = '';
         try {
-          const sListData = await ozonPost(store, '/v1/seller-actions/list', { limit: 100, offset: 0 });
-          const rawList = sListData?.result?.actions || sListData?.actions || sListData?.result || [];
-          sellerActions = Array.isArray(rawList)
-            ? rawList.filter(a => {
-                if (!a || !a.id) return false;
-                if (a.is_active === false) return false;
-                const st = String(a.state || a.status || '').toUpperCase();
-                if (st === 'ARCHIVED' || st === 'DELETED' || st === 'FINISHED') return false;
-                return true;
-              })
-            : [];
+          const { actions: parsedSeller, err: sErr } = await fetchSellerActionsListRaw(store);
+          if (sErr && !parsedSeller.length) {
+            sellerWarn = sErr.message || '接口不可用或无权限';
+            addLog('warning', `我的促销活动列表异常 · ${store.name}`, sellerWarn);
+          }
+          sellerActions = parsedSeller.filter(a => a.isActive);
         } catch (err) {
           sellerWarn = err.message || '接口不可用或无权限';
           addLog('warning', `我的促销活动列表异常 · ${store.name}`, sellerWarn);
@@ -4039,10 +4094,45 @@
           document.getElementById('sp-store-badge').textContent = store ? `${store.name} (${store.currency || 'CNY'})` : '未选择店铺';
           const mode = document.getElementById('sp-disc-mode').value;
           document.getElementById('sp-unified-wrap').classList.toggle('hidden', mode !== 'unified');
+          const fillSkuBtn = skippedNoSku > 0
+            ? ` <button type="button" id="btn-sp-fill-skus" class="ml-1 px-2 py-0.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 text-[11px] font-medium transition">一键补全 SKU</button>`
+            : '';
           document.getElementById('sp-summary').innerHTML = `
-            <span>选中/筛选共 <strong>${total}</strong> 件，可提交 <strong>${valid.length}</strong> 件${skippedNoSku ? `（缺 OZON SKU 跳过 ${skippedNoSku}）` : ''}${skippedBadDisc ? `（折扣不在 1%-90% 跳过 ${skippedBadDisc}）` : ''}</span>
+            <span>选中/筛选共 <strong>${total}</strong> 件，可提交 <strong>${valid.length}</strong> 件${skippedNoSku ? `（缺 OZON SKU 跳过 ${skippedNoSku}）` : ''}${skippedBadDisc ? `（折扣不在 1%-90% 跳过 ${skippedBadDisc}）` : ''}${fillSkuBtn}</span>
             <span class="text-slate-400">单批最多 100 件</span>
           `;
+          const fBtn = document.getElementById('btn-sp-fill-skus');
+          if (fBtn) {
+            fBtn.addEventListener('click', async () => {
+              if (!store) return;
+              const missing = getStoreProducts(store.id).filter(p => !p.ozonSku && p.offerId);
+              if (!missing.length) return;
+              fBtn.disabled = true;
+              fBtn.textContent = '补全中...';
+              let filled = 0;
+              const chunks = chunkArray(missing.map(p => p.offerId), 1000);
+              const byOff = new Map(missing.map(p => [p.offerId, p]));
+              for (const c of chunks) {
+                try {
+                  const iData = await ozonPost(store, '/v3/product/info/list', { offer_id: c });
+                  const infos = iData?.items || iData?.result?.items || [];
+                  infos.forEach(info => {
+                    const row = byOff.get(info.offer_id);
+                    if (!row) return;
+                    const firstSrcSku = Array.isArray(info.sources) && info.sources.length ? info.sources[0].sku : null;
+                    const sku = info.sku || firstSrcSku || info.fbs_sku || info.fbo_sku || null;
+                    if (sku) { row.ozonSku = sku; filled++; }
+                  });
+                } catch (e) {
+                  addLog('warning', `补全 SKU 失败 · ${store.name}`, e.message);
+                }
+              }
+              markDirty('products');
+              scheduleSave(true);
+              renderSpPreview();
+              showToast(`已补全 ${filled} 件商品的 OZON SKU`, filled > 0 ? 'success' : 'warning');
+            });
+          }
           const tbody = document.getElementById('sp-preview-tbody');
           if (!valid.length) {
             tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">暂无可提交商品（若缺 OZON SKU，请先重新拉取一次销售中商品）</td></tr>`;
@@ -4075,15 +4165,18 @@
           const sel = document.getElementById('sp-action-select');
           sel.innerHTML = '<option value="">加载中...</option>';
           try {
-            const data = await ozonPost(store, '/v1/seller-actions/list', { limit: 100, offset: 0 });
-            const raw = data?.result?.actions || data?.actions || data?.result || [];
-            const active = Array.isArray(raw) ? raw.filter(a => a && a.id && a.is_active !== false) : [];
-            if (!active.length) {
-              sel.innerHTML = '<option value="">未获取到进行中的自建活动（可手动填写 ID）</option>';
+            const { actions: allParsed, raw: rawResp, err: sErr } = await fetchSellerActionsListRaw(store);
+            const active = allParsed.filter(a => a.isActive);
+            const listToShow = active.length ? active : allParsed;
+            if (!listToShow.length) {
+              sel.innerHTML = '<option value="">未获取到自建活动（可手动填写 ID）</option>';
+              const snippet = rawResp ? JSON.stringify(rawResp).slice(0, 260) : (sErr ? sErr.message : '空响应');
+              addLog('warning', `我的促销活动为空 · ${store.name}`, `接口返回：${snippet}`);
+              showSpResult(`未解析到活动列表，接口原始返回摘要：<br><code class="break-all">${escHtml(snippet)}</code><br>你可以把这段文字发我，或直接在左侧手动填写活动 ID。`, 'warning');
               return;
             }
-            sel.innerHTML = active.map(a => `<option value="${escHtml(String(a.id))}">${escHtml(a.title || a.name || '活动')}（ID: ${escHtml(String(a.id))}）</option>`).join('');
-            showSpResult(`已加载 <strong>${active.length}</strong> 个「我的促销活动」，请确认目标活动与折扣后先点「测试前 1 件」。`, 'info');
+            sel.innerHTML = listToShow.map(a => `<option value="${escHtml(String(a.id))}">${escHtml(a.title)}${a.state ? ` [${escHtml(a.state)}]` : ''}（ID: ${escHtml(String(a.id))}）</option>`).join('');
+            showSpResult(`已加载 <strong>${listToShow.length}</strong> 个「我的促销活动」${!active.length ? '（当前未筛到 ACTIVE 状态，已显示全部）' : ''}，请确认目标活动与折扣后先点「测试前 1 件」。`, 'info');
           } catch (err) {
             sel.innerHTML = '<option value="">加载失败，可手动填写活动 ID</option>';
             showSpResult(`加载活动列表失败：${escHtml(err.message)}`, 'warning');
