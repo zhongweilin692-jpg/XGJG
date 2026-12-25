@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台 v3.8</title>
+  <title>OZON 定价匹配与同步工作台 v3.9</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.8</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.9</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -897,7 +897,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.8</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.9</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -905,7 +905,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.8（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.9（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">「导出促销折扣表 (.xlsx)」已 1:1 对齐 OZON 后台「我的促销活动」上传模板：子表名 <code>商品和价格</code>、完整 12 列原样表头、<code>SKU</code> 文本格式、<code>最高价格</code> / <code>本次促销活动折扣，%</code>、<code>本次促销活动最高价格</code> 自动联动公式及 <code>参与促销活动 = 是</code>，文件名按 <code>products-{活动ID}.xlsx</code> 生成，导出即可直接上传后台。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v3.8</strong></div>
           <p class="text-slate-700">修复「我的促销活动」列表解析兼容问题：兼容 <code>items / list / actions / action_id</code> 等多种返回结构与请求参数，若仍为空会在弹窗内直接显示接口返回摘要以便排查；新增弹窗内一键「补全 OZON SKU」按钮，旧缓存商品无需重拉全部商品即可直接补全 SKU。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1007,7 +1011,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '3.8';
+      const APP_VERSION = '3.9';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -4275,22 +4279,71 @@
           const { store, valid } = getSpItems();
           if (!valid.length) { showToast('没有可导出的商品', 'warning'); return; }
           const actionId = getSpActionId();
-          const data = valid.map(it => ({
-            '店铺': store?.name || '',
-            '活动ID': actionId,
-            '货号(offer_id)': it.p.offerId,
-            'OZON_SKU': it.sku,
-            '币种': it.currency,
-            '当前最高价': it.p.currentMaxPrice ?? '',
-            '目标/新最高价': it.p.newMaxPrice ?? it.p.tableTargetPrice ?? '',
-            '折扣百分比(%)': it.disc,
-            '折后预估价': it.p.currentMaxPrice ? Number((it.p.currentMaxPrice * (1 - it.disc / 100)).toFixed(2)) : ''
-          }));
-          const ws = XLSX.utils.json_to_sheet(data);
+          const cur = (store?.currency || 'CNY').toUpperCase();
+          const headers = [
+            'ProductID',
+            'SKU',
+            '货号',
+            '模式',
+            '名称',
+            `现场价格，百分比%!(EXTRA seller.Currency=${cur})`,
+            `股份上限，百分比%!(EXTRA seller.Currency=${cur})`,
+            `最高价格，${cur}`,
+            '本次促销活动折扣，%',
+            `本次促销活动最高价格，${cur}`,
+            '参与促销活动',
+            '状态'
+          ];
+          const aoa = [headers];
+          valid.forEach(it => {
+            const p = it.p;
+            const pidNum = p.productId ? Number(p.productId) : '';
+            const maxPrice = (p.currentMaxPrice !== null && p.currentMaxPrice !== undefined && !Number.isNaN(Number(p.currentMaxPrice)))
+              ? Number(Number(p.currentMaxPrice).toFixed(2))
+              : '';
+            aoa.push([
+              pidNum,
+              String(it.sku),
+              String(p.offerId || ''),
+              '',
+              String(p.name || p.title || ''),
+              '',
+              '',
+              maxPrice,
+              Number(it.disc),
+              '',
+              '是',
+              ''
+            ]);
+          });
+          const ws = XLSX.utils.aoa_to_sheet(aoa);
+          // Populate live formula & cached value for column J (本次促销活动最高价格)
+          valid.forEach((it, idx) => {
+            const rowNum = idx + 2;
+            const cellAddr = XLSX.utils.encode_cell({ r: idx + 1, c: 9 });
+            const base = parseNum(it.p.currentMaxPrice);
+            const calcVal = base !== null ? Math.max(Number((base * (1 - Number(it.disc) / 100)).toFixed(2)), 0.01) : 0;
+            ws[cellAddr] = {
+              t: 'n',
+              v: calcVal,
+              f: `MAX(ROUND(H${rowNum}*(1-I${rowNum}/100),2),0.01)`
+            };
+            // Ensure SKU (col B) stays text format to prevent scientific notation
+            const skuAddr = XLSX.utils.encode_cell({ r: idx + 1, c: 1 });
+            if (ws[skuAddr]) ws[skuAddr].t = 's';
+          });
+          ws['!cols'] = [
+            { wch: 14 }, { wch: 15 }, { wch: 18 }, { wch: 8 }, { wch: 24 },
+            { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 22 },
+            { wch: 14 }, { wch: 10 }
+          ];
           const wb = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(wb, ws, '我的促销折扣表');
-          XLSX.writeFile(wb, `我的促销折扣表_${store?.name || 'store'}_${new Date().toISOString().slice(0, 10)}.xlsx`);
-          showToast(`已导出 ${data.length} 条促销折扣表`, 'success');
+          XLSX.utils.book_append_sheet(wb, ws, '商品和价格');
+          const fileName = actionId
+            ? `products-${actionId}.xlsx`
+            : `products-${store?.name || 'promo'}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+          XLSX.writeFile(wb, fileName);
+          showToast(`已按 OZON 官方模板导出 ${valid.length} 条（${fileName}），可直接上传后台`, 'success');
         });
 
         document.getElementById('btn-fetch-promos').addEventListener('click', fetchPromotionsAllSelected);
