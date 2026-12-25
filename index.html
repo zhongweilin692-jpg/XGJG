@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OZON 定价匹配与同步工作台 v3.5</title>
+  <title>OZON 定价匹配与同步工作台 v3.7</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">OZON 定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.5</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v3.7</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -284,6 +284,10 @@
             <button id="btn-fetch-promos" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-purple-700 bg-purple-50 border border-purple-200 rounded-lg hover:bg-purple-100 transition" title="拉取当前店铺正在进行的促销活动并更新商品促销状态">
               <i data-lucide="tag" class="w-4 h-4"></i>
               <span>识别促销</span>
+            </button>
+            <button id="btn-open-seller-promo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition" title="批量设置折扣并加入我的促销活动（支持先测 1 件或导出折扣表）">
+              <i data-lucide="percent" class="w-4 h-4"></i>
+              <span>加入我的促销</span>
             </button>
             <button id="btn-import-store-file" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
               <i data-lucide="file-up" class="w-4 h-4"></i>
@@ -794,12 +798,106 @@
   </div>
 
   <!-- Version Changelog Modal -->
+  <!-- Seller Promo Batch Discount Modal -->
+  <div id="seller-promo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-semibold text-slate-900">批量设置折扣 / 加入我的促销</h3>
+          <span id="sp-store-badge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">未选择店铺</span>
+        </div>
+        <button type="button" id="close-seller-promo-modal" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">作用范围</label>
+            <select id="sp-scope" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white text-slate-700">
+              <option value="selected">仅已勾选的商品</option>
+              <option value="filtered">当前筛选视图全部商品</option>
+            </select>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-slate-600 font-medium">目标「我的促销活动」</label>
+              <button type="button" id="btn-sp-load-actions" class="text-indigo-600 hover:text-indigo-700 font-medium">刷新活动列表</button>
+            </div>
+            <select id="sp-action-select" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white text-slate-700">
+              <option value="">请先点击「刷新活动列表」或在下方手填 ID</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">或手动填写活动 ID</label>
+            <input id="sp-action-id-manual" type="text" placeholder="如 3922212" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono">
+          </div>
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">折扣设置方式</label>
+            <select id="sp-disc-mode" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white text-slate-700">
+              <option value="unified">统一折扣百分比</option>
+              <option value="auto">按定价表自动反算（1 - 新价/现价）</option>
+            </select>
+          </div>
+          <div id="sp-unified-wrap">
+            <label class="block text-slate-600 font-medium mb-1">统一折扣 %（如 15 = 8.5折）</label>
+            <input id="sp-unified-pct" type="number" min="1" max="90" step="1" value="15" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-right font-mono">
+          </div>
+        </div>
+
+        <div id="sp-summary" class="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <span>准备就绪</span>
+          <span class="text-slate-400">建议先点「测试前 1 件」验证当前活动类型是否支持 API 加入</span>
+        </div>
+
+        <div id="sp-result-box" class="hidden px-3 py-2.5 rounded-lg border text-xs leading-relaxed"></div>
+
+        <div class="border border-slate-200 rounded-lg overflow-hidden">
+          <div class="bg-slate-50 px-3 py-1.5 text-[11px] font-medium text-slate-600 border-b border-slate-200">预览（前 8 条有效商品）</div>
+          <div class="overflow-x-auto max-h-48 overflow-y-auto custom-scrollbar">
+            <table class="w-full text-[11px] text-left">
+              <thead class="bg-white sticky top-0 border-b border-slate-100 text-slate-500">
+                <tr>
+                  <th class="py-1.5 px-2.5">货号</th>
+                  <th class="py-1.5 px-2.5">OZON SKU</th>
+                  <th class="py-1.5 px-2.5 text-right">当前最高价</th>
+                  <th class="py-1.5 px-2.5 text-right">目标/新价</th>
+                  <th class="py-1.5 px-2.5 text-right">折扣(%)</th>
+                </tr>
+              </thead>
+              <tbody id="sp-preview-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+        <button type="button" id="btn-sp-export" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          导出促销折扣表 (.xlsx)
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-sp-test-one" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition">
+            测试前 1 件
+          </button>
+          <button type="button" id="btn-sp-submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition">
+            <span id="sp-submit-label">API 批量加入</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="changelog-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4">
     <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full p-5">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.5</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v3.7</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -807,7 +905,15 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.5（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v3.7（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">新增「加入我的促销」批量设置折扣弹窗：支持拉取店铺自建活动列表、统一填写折扣或按定价表目标价自动反算折扣、实时预览、<strong>先测试前 1 件</strong>、API 批量提交（<code>/v1/seller-actions/products/add</code>）及一键「导出促销折扣表 (.xlsx)」兜底（自动识别 OZON 404/no activated products found 限制）。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v3.6</strong></div>
+          <p class="text-slate-700">接入「我的促销活动」（卖家自建促销 <code>/v1/seller-actions/*</code>）识别：点击「识别促销」时同时扫描官方活动与自建促销，按 <code>sku / product_id / offer_id</code> 匹配并展示活动折扣（如 <code>-15%</code>）；拉取商品时额外保存 <code>ozonSku</code>；导出 Excel 新增「促销折扣(%)」与「所属促销活动」列。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v3.5</strong></div>
           <p class="text-slate-700">修复「未匹配」商品残留/填充默认价格的隐患：执行匹配或同步定价表时，未匹配商品自动清空「新最高价」与「新划线价」（除非已手动修改），防止误改价；同时「沿用当前划线价」勾选仅作用于已匹配商品，不再填充未匹配行；修复匹配后保存脏标记顺序。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -897,7 +1003,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '3.5';
+      const APP_VERSION = '3.7';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -2256,9 +2362,11 @@
               });
               const infos = iData?.items || iData?.result?.items || [];
               infos.forEach(info => {
+                const firstSrcSku = Array.isArray(info.sources) && info.sources.length ? info.sources[0].sku : null;
                 infoMap.set(info.offer_id, {
                   createdAt: formatDateYMD(info.created_at),
-                  productId: info.id || info.product_id
+                  productId: info.id || info.product_id,
+                  ozonSku: info.sku || firstSrcSku || info.fbs_sku || info.fbo_sku || null
                 });
               });
             } catch (err) {
@@ -2278,6 +2386,7 @@
             storeId: store.id,
             offerId: item.offer_id,
             productId: pInfo.productId || dInfo.productId || item.product_id || null,
+            ozonSku: dInfo.ozonSku || null,
             createdAt: dInfo.createdAt || '',
             currentMaxPrice: pInfo.price ?? null,
             currentOldPrice: pInfo.oldPrice ?? null,
@@ -2324,6 +2433,15 @@
           ? `当前促销：${p.promoTitles.join('、')}`
           : (p.promoLastSeenAt ? `上次检测到参与促销：${p.promoLastSeenAt}` : '');
         if (st === 'in_promo') {
+          const disc = (p.sellerPromoDiscount !== null && p.sellerPromoDiscount !== undefined && p.sellerPromoDiscount !== '')
+            ? `<span class="ml-1 px-1 py-0 rounded bg-indigo-100 text-indigo-700 font-mono text-[10px]">-${escHtml(String(p.sellerPromoDiscount))}%</span>`
+            : '';
+          if (p.promoSource === 'seller') {
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap" title="${escHtml(title)}">我的促销${disc}</span>`;
+          }
+          if (p.promoSource === 'both') {
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap" title="${escHtml(title)}">已加入促销${disc}</span>`;
+          }
           return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap" title="${escHtml(title)}">已加入促销</span>`;
         }
         if (st === 'exited_promo') {
@@ -2337,13 +2455,19 @@
 
       async function fetchStorePromotions(store) {
         const products = getStoreProducts(store.id);
-        if (!products.length) return { activeActions: 0, inPromoCount: 0, exitedCount: 0 };
+        if (!products.length) return { activeActions: 0, sellerActionsCount: 0, inPromoCount: 0, sellerInPromoCount: 0, exitedCount: 0, sellerWarn: '' };
 
-        const actionsData = await ozonGet(store, '/v1/actions');
-        const actions = actionsData?.result || [];
+        // 1) Official OZON platform actions (/v1/actions)
+        let actions = [];
+        try {
+          const actionsData = await ozonGet(store, '/v1/actions');
+          actions = actionsData?.result || [];
+        } catch (err) {
+          addLog('warning', `官方促销读取异常 · ${store.name}`, err.message);
+        }
         const activeByPid = new Map(); // String(product_id) -> Set of action titles
 
-        const tasks = actions.map(act => async () => {
+        const officialTasks = actions.map(act => async () => {
           let offset = 0;
           const limit = 1000;
           for (let page = 0; page < 50; page++) {
@@ -2368,39 +2492,142 @@
           }
         });
 
-        await runConcurrent(tasks, state.concurrency);
+        await runConcurrent(officialTasks, state.concurrency);
+
+        // 2) Seller's own promotions ("我的促销活动": /v1/seller-actions/*)
+        let sellerActions = [];
+        let sellerWarn = '';
+        try {
+          const sListData = await ozonPost(store, '/v1/seller-actions/list', { limit: 100, offset: 0 });
+          const rawList = sListData?.result?.actions || sListData?.actions || sListData?.result || [];
+          sellerActions = Array.isArray(rawList)
+            ? rawList.filter(a => {
+                if (!a || !a.id) return false;
+                if (a.is_active === false) return false;
+                const st = String(a.state || a.status || '').toUpperCase();
+                if (st === 'ARCHIVED' || st === 'DELETED' || st === 'FINISHED') return false;
+                return true;
+              })
+            : [];
+        } catch (err) {
+          sellerWarn = err.message || '接口不可用或无权限';
+          addLog('warning', `我的促销活动列表异常 · ${store.name}`, sellerWarn);
+        }
+
+        // Map keys: 'sku:<sku>', 'pid:<product_id>', 'off:<offer_id>' -> [{ title, discountPercent }]
+        const sellerByKey = new Map();
+        const addSellerHit = (key, title, discountPercent) => {
+          if (!key) return;
+          if (!sellerByKey.has(key)) sellerByKey.set(key, []);
+          const arr = sellerByKey.get(key);
+          if (!arr.some(x => x.title === title)) arr.push({ title, discountPercent });
+        };
+
+        const sellerTasks = sellerActions.map(act => async () => {
+          let offset = 0;
+          let lastId = '';
+          const limit = 1000;
+          const actTitle = act.title || act.name || `我的促销#${act.id}`;
+          const defaultDisc = act.discount_percent ?? act.discount ?? null;
+          for (let page = 0; page < 100; page++) {
+            try {
+              const payload = lastId
+                ? { action_id: act.id, limit, last_id: lastId }
+                : { action_id: act.id, limit, offset };
+              const spData = await ozonPost(store, '/v1/seller-actions/products/list', payload);
+              const list = spData?.result?.products || spData?.products || spData?.result?.items || [];
+              if (!Array.isArray(list) || !list.length) break;
+              list.forEach(item => {
+                const disc = item.discount_percent ?? item.discount ?? defaultDisc;
+                const cleanDisc = (disc !== null && disc !== undefined && disc !== '') ? Number(disc) : null;
+                if (item.sku) addSellerHit(`sku:${String(item.sku)}`, actTitle, cleanDisc);
+                if (item.product_id || item.id) addSellerHit(`pid:${String(item.product_id || item.id)}`, actTitle, cleanDisc);
+                if (item.offer_id) addSellerHit(`off:${normalizeKey(item.offer_id)}`, actTitle, cleanDisc);
+              });
+              const nextLast = spData?.result?.last_id || spData?.last_id || '';
+              if (nextLast && nextLast !== lastId) {
+                lastId = nextLast;
+              } else if (list.length < limit) {
+                break;
+              } else {
+                offset += limit;
+              }
+            } catch (e) {
+              addLog('warning', `自建促销商品拉取跳过 · ${actTitle}`, e.message);
+              break;
+            }
+          }
+        });
+
+        await runConcurrent(sellerTasks, state.concurrency);
 
         if (!state.promoHistoryByStore[store.id]) state.promoHistoryByStore[store.id] = {};
         const hist = state.promoHistoryByStore[store.id];
         const todayStr = new Date().toISOString().slice(0, 10);
 
         let inPromoCount = 0;
+        let sellerInPromoCount = 0;
         let exitedCount = 0;
 
         products.forEach(p => {
           const pidKey = p.productId ? String(p.productId) : '';
+          const skuKey = p.ozonSku ? String(p.ozonSku) : '';
+          const offKey = p.offerId ? normalizeKey(p.offerId) : '';
           const titlesSet = pidKey ? activeByPid.get(pidKey) : null;
+          const platformTitles = titlesSet ? Array.from(titlesSet) : [];
+
+          const sellerHits = [];
+          const seenSeller = new Set();
+          [
+            skuKey ? sellerByKey.get(`sku:${skuKey}`) : null,
+            pidKey ? sellerByKey.get(`pid:${pidKey}`) : null,
+            offKey ? sellerByKey.get(`off:${offKey}`) : null
+          ].forEach(arr => {
+            if (!arr) return;
+            arr.forEach(h => {
+              if (!seenSeller.has(h.title)) {
+                seenSeller.add(h.title);
+                sellerHits.push(h);
+              }
+            });
+          });
+
           const histKey = pidKey || p.offerId;
-          if (titlesSet && titlesSet.size > 0) {
+          if (platformTitles.length > 0 || sellerHits.length > 0) {
             p.promoStatus = 'in_promo';
-            p.promoTitles = Array.from(titlesSet);
+            const sellerLabels = sellerHits.map(h =>
+              (h.discountPercent !== null && !Number.isNaN(h.discountPercent))
+                ? `${h.title}（-${h.discountPercent}%）`
+                : h.title
+            );
+            p.promoTitles = [...platformTitles, ...sellerLabels];
+            p.promoSource = (platformTitles.length && sellerHits.length)
+              ? 'both'
+              : (sellerHits.length ? 'seller' : 'platform');
+            const discHit = sellerHits.find(h => h.discountPercent !== null && !Number.isNaN(h.discountPercent));
+            p.sellerPromoDiscount = discHit ? discHit.discountPercent : null;
             p.promoLastSeenAt = todayStr;
             hist[histKey] = { everJoined: true, lastSeenAt: todayStr };
             inPromoCount++;
+            if (sellerHits.length) sellerInPromoCount++;
           } else if (hist[histKey]?.everJoined || p.promoStatus === 'in_promo' || p.promoStatus === 'exited_promo') {
             p.promoStatus = 'exited_promo';
             p.promoTitles = [];
+            p.promoSource = '';
+            p.sellerPromoDiscount = null;
             p.promoLastSeenAt = hist[histKey]?.lastSeenAt || p.promoLastSeenAt || '';
             exitedCount++;
           } else {
             p.promoStatus = 'not_in_promo';
             p.promoTitles = [];
+            p.promoSource = '';
+            p.sellerPromoDiscount = null;
           }
         });
 
         markDirty('products');
         markDirty('promo');
-        return { activeActions: actions.length, inPromoCount, exitedCount };
+        return { activeActions: actions.length, sellerActionsCount: sellerActions.length, inPromoCount, sellerInPromoCount, exitedCount, sellerWarn };
       }
 
       async function fetchPromotionsAllSelected() {
@@ -2424,21 +2651,23 @@
         const t0 = performance.now();
         let done = 0;
         let totalIn = 0;
+        let totalSellerIn = 0;
         let totalExited = 0;
         state.isJobRunning = true;
-        updateProgress(true, '正在识别店铺促销活动状态...', 0, `共 ${targets.length} 个店铺`);
+        updateProgress(true, '正在识别官方与我的促销活动...', 0, `共 ${targets.length} 个店铺`);
 
         await runConcurrent(targets.map(store => async () => {
           try {
-            const { activeActions, inPromoCount, exitedCount } = await fetchStorePromotions(store);
+            const { activeActions, sellerActionsCount, inPromoCount, sellerInPromoCount, exitedCount } = await fetchStorePromotions(store);
             totalIn += inPromoCount;
+            totalSellerIn += sellerInPromoCount;
             totalExited += exitedCount;
-            addLog('success', `促销识别完成 · ${store.name}`, `进行中活动 ${activeActions} 个 | 已加入 ${inPromoCount}，已退出 ${exitedCount}`);
+            addLog('success', `促销识别完成 · ${store.name}`, `官方活动 ${activeActions} 个，我的促销 ${sellerActionsCount} 个 | 已加入 ${inPromoCount}（含我的促销 ${sellerInPromoCount}），已退出 ${exitedCount}`);
           } catch (err) {
             addLog('error', `促销识别失败 · ${store.name}`, `原因：${err.message}`);
           } finally {
             done++;
-            updateProgress(true, '正在识别店铺促销活动状态...', (done / targets.length) * 100, `已完成 ${done}/${targets.length} 店铺`);
+            updateProgress(true, '正在识别官方与我的促销活动...', (done / targets.length) * 100, `已完成 ${done}/${targets.length} 店铺`);
           }
         }), Math.min(state.concurrency, targets.length));
 
@@ -2446,8 +2675,9 @@
         updateProgress(false);
         scheduleSave(true);
         renderWorkbench();
+        updateCounters();
         const sec = ((performance.now() - t0) / 1000).toFixed(2);
-        showToast(`促销识别完成：已加入 ${totalIn}，已退出 ${totalExited}（耗时 ${sec}s）`, 'success');
+        showToast(`促销识别完成：已加入 ${totalIn}（我的促销 ${totalSellerIn}），已退出 ${totalExited}（耗时 ${sec}s）`, 'success');
       }
 
             async function fetchStoreProductsFromApi() {
@@ -2784,6 +3014,8 @@
             '最高价差(新-现)': (() => { const d = calcPriceDiff(p.newMaxPrice, p.currentMaxPrice); return d ? d.diff : ''; })(),
             '涨跌幅(%)': (() => { const d = calcPriceDiff(p.newMaxPrice, p.currentMaxPrice); return d && d.pct !== null ? Number(d.pct.toFixed(2)) : ''; })(),
             '促销状态': getPromoLabel(p.promoStatus),
+            '促销折扣(%)': (p.sellerPromoDiscount !== null && p.sellerPromoDiscount !== undefined) ? p.sellerPromoDiscount : '',
+            '所属促销活动': Array.isArray(p.promoTitles) ? p.promoTitles.join(' / ') : '',
             '参与促销名称': Array.isArray(p.promoTitles) ? p.promoTitles.join(' / ') : '',
             '是否手动修改': p.edited ? '是' : '否',
             '同步状态': p.syncMessage || (p.syncStatus === 'synced' ? '已同步' : '未同步')
@@ -3751,6 +3983,223 @@
             showToast('已重置筛选条件', 'info');
           });
         }
+        // ---------- Seller Promo Batch Discount Modal ----------
+        const spModal = document.getElementById('seller-promo-modal');
+        const getSpTargetStore = () => {
+          const sid = state.filters.storeId;
+          if (sid !== 'all') return state.stores.find(s => s.id === sid) || null;
+          const rows = getFilteredProducts();
+          if (rows.length) {
+            const firstSid = rows[0].storeId;
+            return state.stores.find(s => s.id === firstSid) || null;
+          }
+          return state.stores[0] || null;
+        };
+        const getSpItems = () => {
+          const scope = document.getElementById('sp-scope').value;
+          const mode = document.getElementById('sp-disc-mode').value;
+          const unifiedPct = Math.round(Number(document.getElementById('sp-unified-pct').value || 0));
+          const store = getSpTargetStore();
+          const pool = scope === 'selected'
+            ? getFilteredProducts().filter(p => p.selected)
+            : getFilteredProducts();
+          const sameStorePool = store ? pool.filter(p => p.storeId === store.id) : pool;
+
+          const valid = [];
+          let skippedNoSku = 0;
+          let skippedBadDisc = 0;
+
+          sameStorePool.forEach(p => {
+            const skuVal = p.ozonSku || '';
+            if (!skuVal) { skippedNoSku++; return; }
+            let disc = null;
+            if (mode === 'unified') {
+              disc = unifiedPct;
+            } else {
+              const cur = parseNum(p.currentMaxPrice);
+              const target = parseNum(p.newMaxPrice ?? p.tableTargetPrice);
+              if (cur && target && cur > 0 && target < cur) {
+                disc = Math.round((1 - target / cur) * 100);
+              }
+            }
+            if (disc === null || Number.isNaN(disc) || disc < 1 || disc > 90) {
+              skippedBadDisc++;
+              return;
+            }
+            valid.push({ p, sku: String(skuVal), disc, currency: store?.currency || 'CNY' });
+          });
+          return { store, total: sameStorePool.length, valid, skippedNoSku, skippedBadDisc };
+        };
+        const getSpActionId = () => {
+          const manual = document.getElementById('sp-action-id-manual').value.trim();
+          return manual || document.getElementById('sp-action-select').value.trim();
+        };
+        const renderSpPreview = () => {
+          const { store, total, valid, skippedNoSku, skippedBadDisc } = getSpItems();
+          document.getElementById('sp-store-badge').textContent = store ? `${store.name} (${store.currency || 'CNY'})` : '未选择店铺';
+          const mode = document.getElementById('sp-disc-mode').value;
+          document.getElementById('sp-unified-wrap').classList.toggle('hidden', mode !== 'unified');
+          document.getElementById('sp-summary').innerHTML = `
+            <span>选中/筛选共 <strong>${total}</strong> 件，可提交 <strong>${valid.length}</strong> 件${skippedNoSku ? `（缺 OZON SKU 跳过 ${skippedNoSku}）` : ''}${skippedBadDisc ? `（折扣不在 1%-90% 跳过 ${skippedBadDisc}）` : ''}</span>
+            <span class="text-slate-400">单批最多 100 件</span>
+          `;
+          const tbody = document.getElementById('sp-preview-tbody');
+          if (!valid.length) {
+            tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">暂无可提交商品（若缺 OZON SKU，请先重新拉取一次销售中商品）</td></tr>`;
+            return;
+          }
+          tbody.innerHTML = valid.slice(0, 8).map(it => `
+            <tr>
+              <td class="py-1.5 px-2.5 font-mono text-slate-800">${escHtml(it.p.offerId)}</td>
+              <td class="py-1.5 px-2.5 font-mono text-slate-600">${escHtml(it.sku)}</td>
+              <td class="py-1.5 px-2.5 text-right font-mono">${fmtNum(it.p.currentMaxPrice)}</td>
+              <td class="py-1.5 px-2.5 text-right font-mono">${fmtNum(it.p.newMaxPrice ?? it.p.tableTargetPrice)}</td>
+              <td class="py-1.5 px-2.5 text-right font-mono font-semibold text-indigo-700">-${it.disc}%</td>
+            </tr>
+          `).join('');
+        };
+        const showSpResult = (htmlText, tone = 'info') => {
+          const box = document.getElementById('sp-result-box');
+          box.className = 'px-3 py-2.5 rounded-lg border text-xs leading-relaxed ' + (
+            tone === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : tone === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : tone === 'warning' ? 'bg-amber-50 border-amber-200 text-amber-800'
+              : 'bg-indigo-50 border-indigo-200 text-indigo-800'
+          );
+          box.innerHTML = htmlText;
+          box.classList.remove('hidden');
+        };
+        const loadSpActions = async () => {
+          const store = getSpTargetStore();
+          if (!store) { showToast('请先添加店铺 API', 'warning'); return; }
+          const sel = document.getElementById('sp-action-select');
+          sel.innerHTML = '<option value="">加载中...</option>';
+          try {
+            const data = await ozonPost(store, '/v1/seller-actions/list', { limit: 100, offset: 0 });
+            const raw = data?.result?.actions || data?.actions || data?.result || [];
+            const active = Array.isArray(raw) ? raw.filter(a => a && a.id && a.is_active !== false) : [];
+            if (!active.length) {
+              sel.innerHTML = '<option value="">未获取到进行中的自建活动（可手动填写 ID）</option>';
+              return;
+            }
+            sel.innerHTML = active.map(a => `<option value="${escHtml(String(a.id))}">${escHtml(a.title || a.name || '活动')}（ID: ${escHtml(String(a.id))}）</option>`).join('');
+            showSpResult(`已加载 <strong>${active.length}</strong> 个「我的促销活动」，请确认目标活动与折扣后先点「测试前 1 件」。`, 'info');
+          } catch (err) {
+            sel.innerHTML = '<option value="">加载失败，可手动填写活动 ID</option>';
+            showSpResult(`加载活动列表失败：${escHtml(err.message)}`, 'warning');
+          }
+        };
+        const submitSpBatch = async (testOnly = false) => {
+          const { store, valid } = getSpItems();
+          const actionId = getSpActionId();
+          if (!store) { showToast('未找到目标店铺', 'warning'); return; }
+          if (!actionId) { showToast('请选择或填写目标活动 ID', 'warning'); return; }
+          if (!valid.length) { showToast('没有可提交的商品（需有 OZON SKU 且折扣在 1%–90%）', 'warning'); return; }
+
+          const targetList = testOnly ? valid.slice(0, 1) : valid;
+          const chunks = chunkArray(targetList, 100);
+          const btnTest = document.getElementById('btn-sp-test-one');
+          const btnSub = document.getElementById('btn-sp-submit');
+          btnTest.disabled = true;
+          btnSub.disabled = true;
+          document.getElementById('sp-submit-label').textContent = testOnly ? '测试中...' : '提交中...';
+
+          let ok = 0;
+          let fail = 0;
+          let hitKnown404 = false;
+          let lastErr = '';
+
+          for (const chunk of chunks) {
+            try {
+              const payload = {
+                action_id: Number(actionId),
+                products: chunk.map(it => ({
+                  sku: Number(it.sku),
+                  currency: it.currency,
+                  discount_percent: Number(it.disc)
+                }))
+              };
+              await ozonPost(store, '/v1/seller-actions/products/add', payload);
+              ok += chunk.length;
+            } catch (err) {
+              fail += chunk.length;
+              lastErr = err.message || String(err);
+              if (/404|no activated products found|code\s*5/i.test(lastErr)) {
+                hitKnown404 = true;
+                break;
+              }
+            }
+          }
+
+          btnTest.disabled = false;
+          btnSub.disabled = false;
+          document.getElementById('sp-submit-label').textContent = 'API 批量加入';
+
+          if (hitKnown404) {
+            addLog('warning', `自建促销 API 受限 · ${store.name}`, `活动 ${actionId} 返回：${lastErr}`);
+            showSpResult(
+              `<strong>检测到 OZON 已知限制：</strong>接口返回 <code>${escHtml(lastErr)}</code>。<br>这类在后台创建的 <code>DISCOUNT / FINAL_PRICE</code> 活动暂不支持 API 直接加入商品，请点击左下角 <strong>「导出促销折扣表 (.xlsx)」</strong>，去 OZON 后台「我的促销活动」里批量上传。`,
+              'warning'
+            );
+          } else if (fail === 0) {
+            addLog('success', `${testOnly ? '测试加入' : '批量加入'}我的促销成功 · ${store.name}`, `活动 ${actionId}，成功 ${ok} 件`);
+            showSpResult(`<strong>${testOnly ? '测试成功！' : '批量加入完成！'}</strong>当前活动（ID: ${escHtml(actionId)}）已成功提交 <strong>${ok}</strong> 件商品。可关闭弹窗后点击「识别促销」刷新状态。`, 'success');
+          } else {
+            addLog('error', `加入我的促销部分/全部失败 · ${store.name}`, `成功 ${ok}，失败 ${fail}，原因：${lastErr}`);
+            showSpResult(`提交完成：成功 <strong>${ok}</strong> 件，失败 <strong>${fail}</strong> 件。<br>最近报错：<code>${escHtml(lastErr)}</code>`, 'error');
+          }
+        };
+
+        document.getElementById('btn-open-seller-promo').addEventListener('click', () => {
+          if (!state.stores.length) { showToast('请先添加至少一个店铺 API', 'warning'); return; }
+          const hasSelected = getFilteredProducts().some(p => p.selected);
+          document.getElementById('sp-scope').value = hasSelected ? 'selected' : 'filtered';
+          document.getElementById('sp-result-box').classList.add('hidden');
+          renderSpPreview();
+          spModal.classList.remove('hidden');
+          spModal.classList.add('flex');
+          loadSpActions();
+          if (window.lucide) lucide.createIcons();
+        });
+        document.getElementById('close-seller-promo-modal').addEventListener('click', () => {
+          spModal.classList.add('hidden');
+          spModal.classList.remove('flex');
+        });
+        spModal.addEventListener('click', e => {
+          if (e.target === spModal) {
+            spModal.classList.add('hidden');
+            spModal.classList.remove('flex');
+          }
+        });
+        document.getElementById('btn-sp-load-actions').addEventListener('click', loadSpActions);
+        ['sp-scope', 'sp-disc-mode', 'sp-unified-pct', 'sp-action-select', 'sp-action-id-manual'].forEach(id => {
+          document.getElementById(id).addEventListener('change', renderSpPreview);
+          document.getElementById(id).addEventListener('input', renderSpPreview);
+        });
+        document.getElementById('btn-sp-test-one').addEventListener('click', () => submitSpBatch(true));
+        document.getElementById('btn-sp-submit').addEventListener('click', () => submitSpBatch(false));
+        document.getElementById('btn-sp-export').addEventListener('click', () => {
+          const { store, valid } = getSpItems();
+          if (!valid.length) { showToast('没有可导出的商品', 'warning'); return; }
+          const actionId = getSpActionId();
+          const data = valid.map(it => ({
+            '店铺': store?.name || '',
+            '活动ID': actionId,
+            '货号(offer_id)': it.p.offerId,
+            'OZON_SKU': it.sku,
+            '币种': it.currency,
+            '当前最高价': it.p.currentMaxPrice ?? '',
+            '目标/新最高价': it.p.newMaxPrice ?? it.p.tableTargetPrice ?? '',
+            '折扣百分比(%)': it.disc,
+            '折后预估价': it.p.currentMaxPrice ? Number((it.p.currentMaxPrice * (1 - it.disc / 100)).toFixed(2)) : ''
+          }));
+          const ws = XLSX.utils.json_to_sheet(data);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, '我的促销折扣表');
+          XLSX.writeFile(wb, `我的促销折扣表_${store?.name || 'store'}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+          showToast(`已导出 ${data.length} 条促销折扣表`, 'success');
+        });
+
         document.getElementById('btn-fetch-promos').addEventListener('click', fetchPromotionsAllSelected);
         document.getElementById('filter-search').addEventListener('input', e => {
           state.filters.search = e.target.value;
