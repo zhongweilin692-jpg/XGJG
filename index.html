@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小林的Lotmi定价匹配与同步工作台 v4.12</title>
+  <title>小林的Lotmi定价匹配与同步工作台 v4.13</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">小林的Lotmi定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.12</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.13</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -388,7 +388,12 @@
                 </th>
                 <th class="py-3 px-3 text-right">表内目标售价</th>
                 <th class="py-3 px-3 text-right">表内建议划线价</th>
-                <th class="py-3 px-3 min-w-[116px] whitespace-nowrap">新最高价 (可改)</th>
+                <th class="py-2 px-3 min-w-[116px] whitespace-nowrap">
+                  <div>新最高价 (可改)</div>
+                  <button type="button" id="btn-open-bulk-adjust-wb" class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-blue-600 hover:text-blue-800 hover:underline cursor-pointer" title="基于「当前最高价」做加减乘除，一键更新到「新最高价」">
+                    <span>±×÷ 按现价调价</span>
+                  </button>
+                </th>
                 <th class="py-2 px-3 min-w-[128px] whitespace-nowrap">
                   <div class="flex flex-col items-start gap-1">
                     <span>新划线价 (可改)</span>
@@ -696,7 +701,12 @@
                 <th class="py-3 px-2.5 whitespace-nowrap">匹配定价表 SKU</th>
                 <th class="py-3 px-2.5 whitespace-nowrap text-right">表内目标价</th>
                 <th class="py-3 px-2.5 whitespace-nowrap text-right">表内建议划线价</th>
-                <th class="py-3 px-2.5 whitespace-nowrap text-right min-w-[116px]">新最高价 (可改)</th>
+                <th class="py-2 px-2.5 whitespace-nowrap text-right min-w-[116px]">
+                  <div>新最高价 (可改)</div>
+                  <button type="button" id="btn-open-bulk-adjust-sales" class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-blue-600 hover:text-blue-800 hover:underline cursor-pointer" title="基于「当前最高价」做加减乘除，一键更新到「新最高价」">
+                    <span>±×÷ 按现价调价</span>
+                  </button>
+                </th>
                 <th class="py-3 px-2.5 whitespace-nowrap text-right min-w-[128px]">新划线价 (可改)</th>
                 <th class="py-3 px-2.5 whitespace-nowrap text-right">最高价差 (新-现)</th>
                 <th class="py-3 px-2.5 whitespace-nowrap text-center">促销状态</th>
@@ -1213,12 +1223,101 @@
     </div>
   </div>
 
+  <!-- Bulk Price Adjust Modal (v4.13) -->
+  <div id="bulk-adjust-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-semibold text-slate-900">按「当前最高价」快速调价</h3>
+          <span id="ba-tab-badge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">匹配改价工作台</span>
+        </div>
+        <button type="button" id="close-bulk-adjust-modal" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="font-medium text-slate-700">作用范围</span>
+            <select id="ba-scope" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="selected">仅已勾选商品</option>
+              <option value="filtered">当前筛选全部商品</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="font-medium text-slate-700">小数取整方式</span>
+            <select id="ba-round" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="2">保留 2 位小数</option>
+              <option value="round">四舍五入取整</option>
+              <option value="ceil">向上取整</option>
+              <option value="floor">向下取整</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2 items-end">
+          <label class="col-span-5 space-y-1">
+            <span class="font-medium text-slate-700">运算方式</span>
+            <select id="ba-op" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="mul">× 乘以（如 1.1 = +10%）</option>
+              <option value="add">+ 加上固定金额</option>
+              <option value="sub">− 减去固定金额</option>
+              <option value="div">÷ 除以系数</option>
+            </select>
+          </label>
+          <label class="col-span-7 space-y-1">
+            <span class="font-medium text-slate-700">计算数值</span>
+            <input id="ba-value" type="number" step="0.01" value="1.05" placeholder="例如 1.05 或 5" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-slate-400 mr-0.5">快捷预设：</span>
+          <button type="button" data-ba-op="add" data-ba-val="5" class="ba-preset px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700">+5</button>
+          <button type="button" data-ba-op="add" data-ba-val="10" class="ba-preset px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700">+10</button>
+          <button type="button" data-ba-op="sub" data-ba-val="5" class="ba-preset px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700">-5</button>
+          <button type="button" data-ba-op="mul" data-ba-val="1.05" class="ba-preset px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700">×1.05</button>
+          <button type="button" data-ba-op="mul" data-ba-val="1.1" class="ba-preset px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700">×1.10</button>
+          <button type="button" data-ba-op="mul" data-ba-val="0.95" class="ba-preset px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700">×0.95</button>
+          <button type="button" data-ba-op="mul" data-ba-val="0.9" class="ba-preset px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700">×0.90</button>
+        </div>
+
+        <label class="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer select-none">
+          <input type="checkbox" id="ba-recheck-strike" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+          <span>若当前开启了「沿用当前划线价」，同步复核并自动隔离不可沿用的行</span>
+        </label>
+
+        <div id="ba-summary" class="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-600"></div>
+
+        <div class="rounded-lg border border-slate-200 overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-500">
+                <th class="py-1.5 px-2.5">货号</th>
+                <th class="py-1.5 px-2.5 text-right">当前最高价</th>
+                <th class="py-1.5 px-2.5 text-right">计算后新最高价</th>
+                <th class="py-1.5 px-2.5 text-right">价差</th>
+              </tr>
+            </thead>
+            <tbody id="ba-preview-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" id="ba-btn-cancel" class="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">取消</button>
+        <button type="button" id="ba-btn-apply" class="px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-sm transition">应用到「新最高价」</button>
+      </div>
+    </div>
+  </div>
+
   <div id="changelog-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4">
     <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full p-5">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.12</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.13</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1226,7 +1325,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.12（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.13（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">新增<strong>「按当前最高价 ±×÷ 调价」</strong>轻量弹窗（入口位于两页表格「新最高价 (可改)」列头下方，不增加工具栏拥挤度）：支持按「当前最高价」做加、减、乘、除运算（含快捷倍率与取整方式），支持仅已勾选或当前筛选全部商品，实时预览前 5 条结果后一键写入「新最高价」。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v4.12</strong></div>
           <p class="text-slate-700">新增<strong>「忽略前缀-模糊匹配」</strong>独立选项（第一页「匹配 SKU」列头下方 & 第二页选项栏同步支持）：开启后优先精确匹配，未命中时自动省略货号开头的 <code>前缀-</code>（如 <code>ZWE-HHH0389268003</code> ↔ <code>HHH0389268003</code>），并可与「忽略 @ 后缀模糊匹配」叠加使用，自动持久化到本地。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1384,7 +1487,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '4.12';
+      const APP_VERSION = '4.13';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -6608,9 +6711,178 @@
         }
       }
 
+
+      // ---------- Bulk Price Adjust from Current Max Price (v4.13) ----------
+      let baSourceTab = 'workbench';
+
+      function calcAdjustedPrice(curVal, op, val, roundMode) {
+        const cur = parseNum(curVal);
+        const v = Number(val);
+        if (cur === null || cur <= 0 || !Number.isFinite(v)) return null;
+        let out = cur;
+        if (op === 'add') out = cur + v;
+        else if (op === 'sub') out = cur - v;
+        else if (op === 'mul') out = cur * v;
+        else if (op === 'div') {
+          if (Math.abs(v) < 1e-12) return null;
+          out = cur / v;
+        }
+        if (!Number.isFinite(out)) return null;
+        if (roundMode === 'round') out = Math.round(out);
+        else if (roundMode === 'ceil') out = Math.ceil(out);
+        else if (roundMode === 'floor') out = Math.floor(out);
+        else out = Number(out.toFixed(2));
+        if (out < 0.01) out = 0.01;
+        return Number(out.toFixed(2));
+      }
+
+      function getBaPool() {
+        const scope = document.getElementById('ba-scope')?.value || 'selected';
+        const base = baSourceTab === 'sales' ? getFilteredSalesRecords() : getFilteredProducts();
+        return scope === 'selected' ? base.filter(r => r.selected) : base;
+      }
+
+      function renderBaPreview() {
+        const op = document.getElementById('ba-op')?.value || 'mul';
+        const val = document.getElementById('ba-value')?.value;
+        const roundMode = document.getElementById('ba-round')?.value || '2';
+        const pool = getBaPool();
+        const tbody = document.getElementById('ba-preview-tbody');
+        const summary = document.getElementById('ba-summary');
+        const valid = [];
+        let skipped = 0;
+
+        pool.forEach(r => {
+          const next = calcAdjustedPrice(r.currentMaxPrice, op, val, roundMode);
+          if (next === null) skipped++;
+          else valid.push({ r, next });
+        });
+
+        const opText = op === 'add' ? '+' : (op === 'sub' ? '−' : (op === 'mul' ? '×' : '÷'));
+        if (summary) {
+          summary.innerHTML = pool.length
+            ? `范围共 <strong>${pool.length}</strong> 条，可计算更新 <strong>${valid.length}</strong> 条${skipped ? `（跳过无现价/无效 ${skipped} 条）` : ''}。公式：<code>新最高价 = 当前最高价 ${opText} ${escHtml(val || '?')}</code>`
+            : '当前范围暂无商品（若选择了「仅已勾选商品」，请先在表格勾选行或切换为「当前筛选全部商品」）。';
+        }
+        if (tbody) {
+          const preview = valid.slice(0, 5);
+          if (!preview.length) {
+            tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-400">暂无可预览的计算结果</td></tr>';
+          } else {
+            tbody.innerHTML = preview.map(({ r, next }) => {
+              const idLabel = baSourceTab === 'sales' ? r.sku : r.offerId;
+              const cur = parseNum(r.currentMaxPrice);
+              const diff = next - cur;
+              const diffCls = diff > 0.001 ? 'text-emerald-600' : (diff < -0.001 ? 'text-rose-600' : 'text-slate-500');
+              return `<tr>
+                <td class="py-1.5 px-2.5 font-mono text-slate-700">${escHtml(idLabel)}</td>
+                <td class="py-1.5 px-2.5 text-right font-mono text-slate-600">${cur.toFixed(2)}</td>
+                <td class="py-1.5 px-2.5 text-right font-mono font-semibold text-blue-700">${next.toFixed(2)}</td>
+                <td class="py-1.5 px-2.5 text-right font-mono ${diffCls}">${diff > 0 ? '+' : ''}${diff.toFixed(2)}</td>
+              </tr>`;
+            }).join('');
+          }
+        }
+      }
+
+      function openBulkAdjustModal(tab) {
+        baSourceTab = tab === 'sales' ? 'sales' : 'workbench';
+        const modal = document.getElementById('bulk-adjust-modal');
+        if (!modal) return;
+        const badge = document.getElementById('ba-tab-badge');
+        if (badge) badge.textContent = baSourceTab === 'sales' ? '卖出记录匹配' : '匹配改价工作台';
+        const list = baSourceTab === 'sales' ? getFilteredSalesRecords() : getFilteredProducts();
+        const hasSelected = list.some(r => r.selected);
+        const scopeSel = document.getElementById('ba-scope');
+        if (scopeSel) scopeSel.value = hasSelected ? 'selected' : 'filtered';
+        renderBaPreview();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        refreshIcons();
+      }
+
+      function closeBulkAdjustModal() {
+        const modal = document.getElementById('bulk-adjust-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function initBulkAdjustEvents() {
+        document.getElementById('btn-open-bulk-adjust-wb')?.addEventListener('click', () => openBulkAdjustModal('workbench'));
+        document.getElementById('btn-open-bulk-adjust-sales')?.addEventListener('click', () => openBulkAdjustModal('sales'));
+        document.getElementById('close-bulk-adjust-modal')?.addEventListener('click', closeBulkAdjustModal);
+        document.getElementById('ba-btn-cancel')?.addEventListener('click', closeBulkAdjustModal);
+        document.getElementById('bulk-adjust-modal')?.addEventListener('click', (e) => {
+          if (e.target.id === 'bulk-adjust-modal') closeBulkAdjustModal();
+        });
+        ['ba-scope', 'ba-round', 'ba-op', 'ba-value'].forEach(id => {
+          document.getElementById(id)?.addEventListener('change', renderBaPreview);
+          document.getElementById(id)?.addEventListener('input', renderBaPreview);
+        });
+        document.querySelectorAll('.ba-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const opEl = document.getElementById('ba-op');
+            const valEl = document.getElementById('ba-value');
+            if (opEl) opEl.value = btn.dataset.baOp;
+            if (valEl) valEl.value = btn.dataset.baVal;
+            renderBaPreview();
+          });
+        });
+        document.getElementById('ba-btn-apply')?.addEventListener('click', () => {
+          const op = document.getElementById('ba-op')?.value || 'mul';
+          const val = document.getElementById('ba-value')?.value;
+          const roundMode = document.getElementById('ba-round')?.value || '2';
+          const recheckStrike = !!document.getElementById('ba-recheck-strike')?.checked;
+          if (op === 'div' && Math.abs(Number(val)) < 1e-12) {
+            showToast('除数不能为 0', 'warning');
+            return;
+          }
+          const pool = getBaPool();
+          let updated = 0, isolated = 0;
+          const keepOld = baSourceTab === 'sales' ? !!state.salesOptions.keepCurrentOldPrice : !!state.keepCurrentOldPrice;
+
+          pool.forEach(r => {
+            const next = calcAdjustedPrice(r.currentMaxPrice, op, val, roundMode);
+            if (next === null) return;
+            r.newMaxPrice = next;
+            r.edited = true;
+            r.syncStatus = 'idle';
+            if (recheckStrike && keepOld) {
+              const chk = calcStrikeKeepStatus(r);
+              if (chk.status === 'must_change') {
+                r.newOldPrice = r.tableStrikePrice ?? r.newOldPrice;
+                isolated++;
+              } else if (chk.status === 'ok' && r.currentOldPrice !== null && r.currentOldPrice !== undefined) {
+                r.newOldPrice = r.currentOldPrice;
+              }
+            }
+            updated++;
+          });
+
+          if (!updated) {
+            showToast('没有可更新的商品（请检查范围或当前最高价是否为空）', 'warning');
+            return;
+          }
+          if (baSourceTab === 'sales') {
+            markDirty('sales');
+            scheduleSave(true, 'sales');
+            renderSalesTable();
+          } else {
+            markDirty('products');
+            scheduleSave(true, 'products');
+            renderWorkbench();
+          }
+          updateCounters();
+          closeBulkAdjustModal();
+          showToast(`已按「当前最高价」更新 ${updated} 条「新最高价」${isolated ? `（自动隔离不可沿用划线价 ${isolated} 条）` : ''}，核对后可点击「批量修改价格」同步`, 'success');
+        });
+      }
+
       (async function boot() {
         initEvents();
         initSalesEvents();
+        initBulkAdjustEvents();
         await loadPersisted();
         syncMappingInputs();
         renderLinkedFileStatus();
