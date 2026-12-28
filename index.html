@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小林的Lotmi定价匹配与同步工作台 v4.11</title>
+  <title>小林的Lotmi定价匹配与同步工作台 v4.12</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">小林的Lotmi定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.11</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.12</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -375,10 +375,16 @@
                 <th class="py-3 px-3 text-right">当前划线价</th>
                 <th class="py-3 px-3 whitespace-nowrap">
                   <div>匹配 SKU</div>
-                  <label class="inline-flex items-center gap-1 mt-0.5 text-[10px] font-normal text-indigo-600 cursor-pointer select-none" title="开启后优先精确匹配；未命中时忽略 @ 及后面的后缀再匹配（如 ABC@0806 ↔ ABC）">
-                    <input type="checkbox" id="cfg-ignore-at-suffix" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-3 h-3">
-                    <span>忽略@后缀模糊匹配</span>
-                  </label>
+                  <div class="flex flex-col gap-0.5 mt-0.5">
+                    <label class="inline-flex items-center gap-1 text-[10px] font-normal text-indigo-600 cursor-pointer select-none" title="开启后优先精确匹配；未命中时忽略 @ 及后面的后缀再匹配（如 ABC@0806 ↔ ABC）">
+                      <input type="checkbox" id="cfg-ignore-at-suffix" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-3 h-3">
+                      <span>忽略@后缀模糊匹配</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1 text-[10px] font-normal text-violet-600 cursor-pointer select-none" title="开启后优先精确匹配；未命中时自动省略货号开头的「前缀-」再匹配（如 ZWE-HHH0389268003 ↔ HHH0389268003），可与忽略@后缀叠加使用">
+                      <input type="checkbox" id="cfg-ignore-dash-prefix" class="rounded border-slate-300 text-violet-600 focus:ring-violet-500 w-3 h-3">
+                      <span>忽略前缀-模糊匹配</span>
+                    </label>
+                  </div>
                 </th>
                 <th class="py-3 px-3 text-right">表内目标售价</th>
                 <th class="py-3 px-3 text-right">表内建议划线价</th>
@@ -610,6 +616,10 @@
             <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
               <input type="checkbox" id="sales-opt-fuzzy-at" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
               <span>忽略 @ 后缀模糊匹配</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="自动省略货号开头的「前缀-」（如 ZWE-HHH0389268003 ↔ HHH0389268003）">
+              <input type="checkbox" id="sales-opt-fuzzy-dash" class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+              <span>忽略前缀-模糊匹配</span>
             </label>
             <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
               <input type="checkbox" id="sales-opt-keep-old" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
@@ -1208,7 +1218,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.11</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.12</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1216,7 +1226,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.11（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.12（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">新增<strong>「忽略前缀-模糊匹配」</strong>独立选项（第一页「匹配 SKU」列头下方 & 第二页选项栏同步支持）：开启后优先精确匹配，未命中时自动省略货号开头的 <code>前缀-</code>（如 <code>ZWE-HHH0389268003</code> ↔ <code>HHH0389268003</code>），并可与「忽略 @ 后缀模糊匹配」叠加使用，自动持久化到本地。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v4.11</strong></div>
           <p class="text-slate-700"><strong>修复「卖出记录匹配」混入未授权店铺的问题：</strong>不再因为其他同事店铺（如 <code>OZ-URBR / OZ-VSTH / OZ-SWIF / OZ-ICMT</code>）与自己店铺卖了同款货号而误判为已授权店铺；当记录含有店铺名时，严格按店铺名匹配「2. 店铺 API 管理」中的店铺。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1370,7 +1384,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '4.11';
+      const APP_VERSION = '4.12';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -1384,7 +1398,8 @@
         colTarget: '目标售价（元）',
         colStrike: '建议划线价（元）',
         trimMatch: true,
-        ignoreAtSuffix: false
+        ignoreAtSuffix: false,
+        ignoreDashPrefix: false
       };
 
       const state = {
@@ -1422,6 +1437,7 @@
         salesOptions: {
           dedup: true,
           ignoreAtSuffix: false,
+          ignoreDashPrefix: false,
           keepCurrentOldPrice: false
         },
         salesRecords: [],
@@ -1731,6 +1747,18 @@
         const s = normalizeKey(val);
         const idx = s.indexOf('@');
         return idx >= 0 ? s.slice(0, idx).trim() : s;
+      }
+
+      function stripDashPrefix(val) {
+        const s = normalizeKey(val);
+        const idx = s.indexOf('-');
+        return idx >= 0 ? s.slice(idx + 1).trim() : s;
+      }
+
+      function stripDashAndAt(val) {
+        const s = stripAtSuffix(val);
+        const idx = s.indexOf('-');
+        return idx >= 0 ? s.slice(idx + 1).trim() : s;
       }
 
       function parseNum(val) {
@@ -3504,14 +3532,25 @@
           return;
         }
         const useFuzzyAt = !!state.mapping.ignoreAtSuffix;
+        const useFuzzyDash = !!state.mapping.ignoreDashPrefix;
         const exactLookup = new Map();
-        const baseLookup = useFuzzyAt ? new Map() : null;
+        const atLookup = useFuzzyAt ? new Map() : null;
+        const dashLookup = useFuzzyDash ? new Map() : null;
+        const bothLookup = (useFuzzyAt && useFuzzyDash) ? new Map() : null;
         state.pricingRows.forEach(r => {
           const ek = normalizeKey(r.sku);
           exactLookup.set(ek, r);
-          if (baseLookup) {
-            const bk = stripAtSuffix(r.sku);
-            if (bk && !baseLookup.has(bk)) baseLookup.set(bk, r);
+          if (atLookup) {
+            const k = stripAtSuffix(r.sku);
+            if (k && !atLookup.has(k)) atLookup.set(k, r);
+          }
+          if (dashLookup) {
+            const k = stripDashPrefix(r.sku);
+            if (k && !dashLookup.has(k)) dashLookup.set(k, r);
+          }
+          if (bothLookup) {
+            const k = stripDashAndAt(r.sku);
+            if (k && !bothLookup.has(k)) bothLookup.set(k, r);
           }
         });
 
@@ -3521,12 +3560,17 @@
           const exactKey = normalizeKey(p.offerId);
           let hit = exactLookup.get(exactKey) || null;
           let isFuzzy = false;
-          if (!hit && baseLookup) {
-            const baseKey = stripAtSuffix(p.offerId);
-            if (baseKey) {
-              hit = baseLookup.get(baseKey) || null;
-              if (hit) isFuzzy = true;
-            }
+          if (!hit && atLookup) {
+            const k = stripAtSuffix(p.offerId);
+            if (k) { hit = atLookup.get(k) || null; if (hit) isFuzzy = true; }
+          }
+          if (!hit && dashLookup) {
+            const k = stripDashPrefix(p.offerId);
+            if (k) { hit = dashLookup.get(k) || null; if (hit) isFuzzy = true; }
+          }
+          if (!hit && bothLookup) {
+            const k = stripDashAndAt(p.offerId);
+            if (k) { hit = bothLookup.get(k) || null; if (hit) isFuzzy = true; }
           }
           if (hit) {
             p.matchedSku = hit.sku;
@@ -4530,7 +4574,17 @@
           if (state.pricingRows.length && getAllProducts(state.filters.storeId).length) {
             runMatching(true, state.filters.storeId);
           } else {
-            showToast(e.target.checked ? '已开启「忽略 @ 后缀模糊匹配」' : '已切换为精确匹配', 'info');
+            showToast(e.target.checked ? '已开启「忽略 @ 后缀模糊匹配」' : '已关闭「忽略 @ 后缀模糊匹配」', 'info');
+          }
+        });
+        document.getElementById('cfg-ignore-dash-prefix').addEventListener('change', e => {
+          state.mapping.ignoreDashPrefix = e.target.checked;
+          markDirty('meta');
+          scheduleSave(true);
+          if (state.pricingRows.length && getAllProducts(state.filters.storeId).length) {
+            runMatching(true, state.filters.storeId);
+          } else {
+            showToast(e.target.checked ? '已开启「忽略前缀-模糊匹配」' : '已关闭「忽略前缀-模糊匹配」', 'info');
           }
         });
         document.getElementById('cfg-keep-old-price').addEventListener('change', e => {
@@ -5436,6 +5490,8 @@
         if (keepOldChk) keepOldChk.checked = !!state.keepCurrentOldPrice;
         const fuzzyAtChk = document.getElementById('cfg-ignore-at-suffix');
         if (fuzzyAtChk) fuzzyAtChk.checked = !!state.mapping.ignoreAtSuffix;
+        const fuzzyDashChk = document.getElementById('cfg-ignore-dash-prefix');
+        if (fuzzyDashChk) fuzzyDashChk.checked = !!state.mapping.ignoreDashPrefix;
         syncMappingInputs();
         renderLinkedFileStatus();
         resetAutoWatchTimer();
@@ -5566,6 +5622,8 @@
         if (dedupChk) dedupChk.checked = state.salesOptions.dedup !== false;
         const fuzzyChk = document.getElementById('sales-opt-fuzzy-at');
         if (fuzzyChk) fuzzyChk.checked = !!state.salesOptions.ignoreAtSuffix;
+        const fuzzyDashS = document.getElementById('sales-opt-fuzzy-dash');
+        if (fuzzyDashS) fuzzyDashS.checked = !!state.salesOptions.ignoreDashPrefix;
         const keepChk = document.getElementById('sales-opt-keep-old');
         if (keepChk) keepChk.checked = !!state.salesOptions.keepCurrentOldPrice;
       }
@@ -5712,13 +5770,24 @@
           return;
         }
         const useFuzzyAt = !!state.salesOptions.ignoreAtSuffix;
+        const useFuzzyDash = !!state.salesOptions.ignoreDashPrefix;
         const exactPricing = new Map();
         const basePricing = useFuzzyAt ? new Map() : null;
+        const dashPricing = useFuzzyDash ? new Map() : null;
+        const bothPricing = (useFuzzyAt && useFuzzyDash) ? new Map() : null;
         state.pricingRows.forEach(r => {
           exactPricing.set(normalizeKey(r.sku), r);
           if (basePricing) {
             const bk = stripAtSuffix(r.sku);
             if (bk && !basePricing.has(bk)) basePricing.set(bk, r);
+          }
+          if (dashPricing) {
+            const dk = stripDashPrefix(r.sku);
+            if (dk && !dashPricing.has(dk)) dashPricing.set(dk, r);
+          }
+          if (bothPricing) {
+            const mk = stripDashAndAt(r.sku);
+            if (mk && !bothPricing.has(mk)) bothPricing.set(mk, r);
           }
         });
 
@@ -5789,6 +5858,14 @@
           let hit = exactPricing.get(ek) || null;
           let isFuzzy = false;
           if (!hit && basePricing && bk) { hit = basePricing.get(bk) || null; if (hit) isFuzzy = true; }
+          if (!hit && dashPricing) {
+            const dk = stripDashPrefix(rec.sku);
+            if (dk) { hit = dashPricing.get(dk) || null; if (hit) isFuzzy = true; }
+          }
+          if (!hit && bothPricing) {
+            const mk = stripDashAndAt(rec.sku);
+            if (mk) { hit = bothPricing.get(mk) || null; if (hit) isFuzzy = true; }
+          }
 
           if (hit) {
             rec.matchedSku = hit.sku;
@@ -6384,6 +6461,10 @@
         });
         document.getElementById('sales-opt-fuzzy-at')?.addEventListener('change', (e) => {
           state.salesOptions.ignoreAtSuffix = e.target.checked;
+          runSalesMatching(true);
+        });
+        document.getElementById('sales-opt-fuzzy-dash')?.addEventListener('change', (e) => {
+          state.salesOptions.ignoreDashPrefix = e.target.checked;
           runSalesMatching(true);
         });
         document.getElementById('sales-opt-keep-old')?.addEventListener('change', (e) => {
