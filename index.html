@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小林的Lotmi定价匹配与同步工作台 v4.13</title>
+  <title>小林的Lotmi定价匹配与同步工作台 v4.14</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">小林的Lotmi定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.13</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.14</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -276,8 +276,9 @@
               <option value="exited_promo">加入过但已退出</option>
             </select>
             <div class="relative">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input id="filter-search" type="text" placeholder="搜索货号 / SKU 名称..." class="text-sm border border-slate-300 rounded-lg pl-9 pr-3 py-2 w-48 sm:w-60 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="filter-search" type="text" placeholder="搜货号/SKU，支持粘贴批量搜..." title="粘贴多个 SKU（换行/空格/逗号/分号）会自动用「，」分隔并极速匹配" class="text-sm border border-slate-300 rounded-lg pl-9 pr-16 py-2 w-56 sm:w-72 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <span id="filter-search-count" class="hidden absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold pointer-events-none"></span>
             </div>
           </div>
 
@@ -520,7 +521,8 @@
           </select>
           <div class="relative flex-1 min-w-[200px]">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input id="sales-filter-search" type="text" placeholder="搜索货号 / SKU 名称 / 店铺..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <input id="sales-filter-search" type="text" placeholder="搜货号/SKU/店铺，支持粘贴批量搜..." title="粘贴多个 SKU（换行/空格/逗号/分号）会自动用「，」分隔并极速匹配" class="w-full pl-9 pr-16 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <span id="sales-filter-search-count" class="hidden absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold pointer-events-none"></span>
           </div>
         </div>
 
@@ -1317,7 +1319,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.13</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.14</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1325,7 +1327,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.13（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.14（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700"><strong>新增「批量 SKU 极速搜索」（两页同步支持）：</strong>粘贴多个 SKU（换行 / 空格 / 制表符 / 英文或中文逗号 / 分号）自动用中文逗号 <code>，</code> 分隔并去重；采用 <code>Set</code> O(1) 哈希精确命中 + 局部模糊兜底 + 160ms 输入防抖，万级商品批量搜寻不卡顿。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v4.13</strong></div>
           <p class="text-slate-700">新增<strong>「按当前最高价 ±×÷ 调价」</strong>轻量弹窗（入口位于两页表格「新最高价 (可改)」列头下方，不增加工具栏拥挤度）：支持按「当前最高价」做加、减、乘、除运算（含快捷倍率与取整方式），支持仅已勾选或当前筛选全部商品，实时预览前 5 条结果后一键写入「新最高价」。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1487,7 +1493,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '4.13';
+      const APP_VERSION = '4.14';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -1863,6 +1869,76 @@
         const idx = s.indexOf('-');
         return idx >= 0 ? s.slice(idx + 1).trim() : s;
       }
+      function parseBatchSearchTokens(raw) {
+        const s = String(raw ?? '').trim();
+        if (!s) return [];
+        const parts = s.split(/[\s,，、;；|\t\r\n]+/);
+        const seen = new Set();
+        const out = [];
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i].trim();
+          if (!p) continue;
+          const low = p.toLowerCase();
+          if (!seen.has(low)) {
+            seen.add(low);
+            out.push(p);
+          }
+        }
+        return out;
+      }
+
+      function buildSearchMeta(raw) {
+        const tokens = parseBatchSearchTokens(raw);
+        if (!tokens.length) return null;
+        const lowerTokens = tokens.map(t => t.toLowerCase());
+        const exactSet = new Set(lowerTokens);
+        return {
+          count: lowerTokens.length,
+          tokens: lowerTokens,
+          exactSet,
+          allowPartial: lowerTokens.length <= 200
+        };
+      }
+
+      function matchSearchMeta(meta, f1, f2, f3, f4) {
+        if (!meta) return true;
+        const a = f1 ? String(f1).toLowerCase() : '';
+        const b = f2 ? String(f2).toLowerCase() : '';
+        const c = f3 ? String(f3).toLowerCase() : '';
+        const d = f4 ? String(f4).toLowerCase() : '';
+        if (meta.count === 1) {
+          const t = meta.tokens[0];
+          return (a && a.includes(t)) || (b && b.includes(t)) || (c && c.includes(t)) || (d && d.includes(t));
+        }
+        // O(1) exact hash check first — handles thousands of SKUs instantaneously
+        if ((a && meta.exactSet.has(a)) || (b && meta.exactSet.has(b)) || (c && meta.exactSet.has(c)) || (d && meta.exactSet.has(d))) {
+          return true;
+        }
+        // Partial substring fallback for smaller batches (<= 200 keywords)
+        if (meta.allowPartial) {
+          const toks = meta.tokens;
+          for (let i = 0; i < toks.length; i++) {
+            const t = toks[i];
+            if ((a && a.includes(t)) || (b && b.includes(t)) || (c && c.includes(t)) || (d && d.includes(t))) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function updateSearchCountBadge(badgeId, raw) {
+        const el = document.getElementById(badgeId);
+        if (!el) return;
+        const toks = parseBatchSearchTokens(raw);
+        if (toks.length >= 2) {
+          el.textContent = `${toks.length}个`;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      }
+
 
       function parseNum(val) {
         if (val === null || val === undefined || val === '') return null;
@@ -3758,7 +3834,7 @@
 
       function exportUnmatchedResults() {
         const base = getAllProducts(state.filters.storeId);
-        const q = state.filters.search.trim().toLowerCase();
+        const qMeta = buildSearchMeta(state.filters.search);
         const dFrom = state.filters.dateFrom;
         const dTo = state.filters.dateTo;
         const rows = base.filter(p => {
@@ -3768,10 +3844,7 @@
             if (dFrom && p.createdAt < dFrom) return false;
             if (dTo && p.createdAt > dTo) return false;
           }
-          if (q) {
-            const hay = `${p.offerId} ${p.matchedSku || ''}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
+          if (qMeta && !matchSearchMeta(qMeta, p.offerId, p.matchedSku, p.ozonSku)) return false;
           return true;
         });
 
@@ -3825,7 +3898,7 @@
       // ---------- Filtering & Sorting ----------
       function getFilteredProducts() {
         const base = getAllProducts(state.filters.storeId);
-        const q = state.filters.search.trim().toLowerCase();
+        const qMeta = buildSearchMeta(state.filters.search);
         const dFrom = state.filters.dateFrom;
         const dTo = state.filters.dateTo;
 
@@ -3860,10 +3933,7 @@
             if (dFrom && p.createdAt < dFrom) return false;
             if (dTo && p.createdAt > dTo) return false;
           }
-          if (q) {
-            const hay = `${p.offerId} ${p.matchedSku || ''}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
+          if (qMeta && !matchSearchMeta(qMeta, p.offerId, p.matchedSku, p.ozonSku)) return false;
           return true;
         });
 
@@ -4752,6 +4822,7 @@
             document.getElementById('filter-diff').value = 'all';
             document.getElementById('filter-promo').value = 'all';
             document.getElementById('filter-search').value = '';
+            updateSearchCountBadge('filter-search-count', '');
             const df = document.getElementById('filter-date-from');
             const dt = document.getElementById('filter-date-to');
             if (df) df.value = '';
@@ -5488,10 +5559,33 @@
         });
 
         document.getElementById('btn-fetch-promos').addEventListener('click', fetchPromotionsAllSelected);
-        document.getElementById('filter-search').addEventListener('input', e => {
-          state.filters.search = e.target.value;
+        let wbSearchTimer = null;
+        const wbSearchEl = document.getElementById('filter-search');
+        const runWbSearch = (val, immediate = false) => {
+          state.filters.search = val;
           state.filters.page = 1;
-          renderWorkbench();
+          updateSearchCountBadge('filter-search-count', val);
+          if (wbSearchTimer) clearTimeout(wbSearchTimer);
+          if (immediate) {
+            renderWorkbench();
+          } else {
+            wbSearchTimer = setTimeout(() => renderWorkbench(), 160);
+          }
+        };
+        wbSearchEl.addEventListener('input', e => runWbSearch(e.target.value, false));
+        wbSearchEl.addEventListener('keydown', e => {
+          if (e.key === 'Enter') runWbSearch(e.target.value, true);
+        });
+        wbSearchEl.addEventListener('paste', e => {
+          const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+          const toks = parseBatchSearchTokens(text);
+          if (toks.length >= 2) {
+            e.preventDefault();
+            const formatted = toks.join('，');
+            wbSearchEl.value = formatted;
+            runWbSearch(formatted, true);
+            showToast(`已自动用「，」分隔并搜索 ${toks.length} 个关键词`, 'success');
+          }
         });
         document.getElementById('checkbox-all').addEventListener('change', e => {
           const checked = e.target.checked;
@@ -6196,7 +6290,7 @@
 
       function getFilteredSalesRecords() {
         const f = state.salesFilters;
-        const q = String(f.search || '').trim().toLowerCase();
+        const qMeta = buildSearchMeta(f.search);
         const out = getAuthorizedSalesRecords().filter(r => {
           if (f.storeId !== 'all' && r.storeName !== f.storeId && r.storeId !== f.storeId) return false;
           if (f.status === 'matched' && r.matchStatus !== 'matched') return false;
@@ -6220,10 +6314,7 @@
             if (f.dateFrom && dStr < f.dateFrom) return false;
             if (f.dateTo && dStr > f.dateTo) return false;
           }
-          if (q) {
-            const hay = `${r.storeName} ${r.sku} ${r.ozonSku} ${r.matchedSku || ''}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
+          if (qMeta && !matchSearchMeta(qMeta, r.sku, r.ozonSku, r.matchedSku, r.storeName)) return false;
           return true;
         });
         if (f.sortDate === 'desc') out.sort((a, b) => (b.latestPayTime || '').localeCompare(a.latestPayTime || ''));
@@ -6615,7 +6706,29 @@
         document.getElementById('sales-filter-status')?.addEventListener('change', (e) => { state.salesFilters.status = e.target.value; state.salesFilters.page = 1; renderSalesTable(); });
         document.getElementById('sales-filter-diff')?.addEventListener('change', (e) => { state.salesFilters.diff = e.target.value; state.salesFilters.page = 1; renderSalesTable(); });
         document.getElementById('sales-filter-promo')?.addEventListener('change', (e) => { state.salesFilters.promo = e.target.value; state.salesFilters.page = 1; renderSalesTable(); });
-        document.getElementById('sales-filter-search')?.addEventListener('input', (e) => { state.salesFilters.search = e.target.value; state.salesFilters.page = 1; renderSalesTable(); });
+        let salesSearchTimer = null;
+        const salesSearchEl = document.getElementById('sales-filter-search');
+        const runSalesSearch = (val, immediate = false) => {
+          state.salesFilters.search = val;
+          state.salesFilters.page = 1;
+          updateSearchCountBadge('sales-filter-search-count', val);
+          if (salesSearchTimer) clearTimeout(salesSearchTimer);
+          if (immediate) renderSalesTable();
+          else salesSearchTimer = setTimeout(() => renderSalesTable(), 160);
+        };
+        salesSearchEl?.addEventListener('input', (e) => runSalesSearch(e.target.value, false));
+        salesSearchEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSalesSearch(e.target.value, true); });
+        salesSearchEl?.addEventListener('paste', (e) => {
+          const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+          const toks = parseBatchSearchTokens(text);
+          if (toks.length >= 2) {
+            e.preventDefault();
+            const formatted = toks.join('，');
+            salesSearchEl.value = formatted;
+            runSalesSearch(formatted, true);
+            showToast(`已自动用「，」分隔并搜索 ${toks.length} 个关键词`, 'success');
+          }
+        });
 
         document.getElementById('sales-date-from')?.addEventListener('change', (e) => { state.salesFilters.dateFrom = e.target.value; state.salesFilters.page = 1; renderSalesTable(); });
         document.getElementById('sales-date-to')?.addEventListener('change', (e) => { state.salesFilters.dateTo = e.target.value; state.salesFilters.page = 1; renderSalesTable(); });
