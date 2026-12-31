@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小林的Lotmi定价匹配与同步工作台 v4.18</title>
+  <title>小林的Lotmi定价匹配与同步工作台 v4.19</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">小林的Lotmi定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.18</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.19</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -808,6 +808,13 @@
             <option value="down">需降价 (新 &lt; 现)</option>
             <option value="same">持平 (新 = 现)</option>
           </select>
+          <select id="ms-filter-promo" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <option value="all">全部促销状态</option>
+            <option value="none">未加入促销</option>
+            <option value="any">已加入促销</option>
+            <option value="official">官方促销</option>
+            <option value="seller">卖家促销</option>
+          </select>
           <div class="relative flex-1 min-w-[220px]">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input id="ms-filter-search" type="text" placeholder="搜货号/SKU/店铺，支持粘贴批量搜..." class="w-full pl-9 pr-16 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
@@ -838,6 +845,16 @@
             <span>拉取实时价格</span>
           </button>
 
+          <button type="button" id="ms-btn-fetch-promos" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-purple-700 bg-purple-50 border border-purple-200 hover:bg-purple-100 rounded-lg transition whitespace-nowrap" title="识别当前视图下各店铺的官方促销与卖家促销状态（不影响第一页）">
+            <i data-lucide="tag" class="w-4 h-4"></i>
+            <span>识别促销</span>
+          </button>
+
+          <button type="button" id="ms-btn-open-seller-promo" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 rounded-lg transition whitespace-nowrap" title="将已勾选或当前筛选商品加入我的卖家促销">
+            <i data-lucide="percent" class="w-4 h-4"></i>
+            <span>加入我的促销</span>
+          </button>
+
           <button type="button" id="ms-btn-bad-strike" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition whitespace-nowrap">
             <i data-lucide="alert-triangle" class="w-4 h-4"></i>
             <span>不可沿用 (<span id="ms-bad-strike-count">0</span>)</span>
@@ -853,6 +870,16 @@
             <span>批量修改价格 (<span id="ms-selected-count">0</span>)</span>
           </button>
 
+          <button type="button" id="ms-btn-clear-selected" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition whitespace-nowrap" title="仅从当前分表视图中移除已勾选记录（不影响第一页/第二页）">
+            <i data-lucide="x-circle" class="w-4 h-4 text-slate-500"></i>
+            <span>清除选中 (<span id="ms-clear-selected-count">0</span>)</span>
+          </button>
+
+          <button type="button" id="ms-btn-export-unmatched" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-lg transition whitespace-nowrap" title="单独导出当前分表视图下未匹配到子表价格的 SKU">
+            <i data-lucide="file-warning" class="w-4 h-4"></i>
+            <span>导出未匹配 (<span id="ms-unmatched-count">0</span>)</span>
+          </button>
+
           <button type="button" id="ms-btn-export" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition whitespace-nowrap">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span>导出结果</span>
@@ -862,6 +889,27 @@
             <i data-lucide="trash-2" class="w-4 h-4"></i>
             <span>清空本页</span>
           </button>
+        </div>
+
+        <!-- Date Filter & Sort Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 border-t border-slate-100 pt-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1 text-slate-500"><i data-lucide="calendar" class="w-3.5 h-3.5"></i><span>创建日期筛选:</span></span>
+            <input id="ms-filter-date-from" type="date" class="border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <span class="text-slate-400">至</span>
+            <input id="ms-filter-date-to" type="date" class="border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" data-ms-date-preset="all" class="ms-date-preset px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600">全部</button>
+              <button type="button" data-ms-date-preset="today" class="ms-date-preset px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600">今天</button>
+              <button type="button" data-ms-date-preset="7d" class="ms-date-preset px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600">近7天</button>
+              <button type="button" data-ms-date-preset="30d" class="ms-date-preset px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600">近30天</button>
+              <button type="button" data-ms-date-preset="90d" class="ms-date-preset px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600">近90天</button>
+            </div>
+            <button id="ms-btn-sort-date" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700">
+              <i data-lucide="arrow-up-down" class="w-3 h-3"></i>
+              <span id="ms-sort-date-label">默认排序</span>
+            </button>
+          </div>
         </div>
 
         <!-- Status & Fuzzy / Strike Options -->
@@ -929,6 +977,7 @@
                 </th>
                 <th class="py-3 px-2.5 whitespace-nowrap">所属店铺 (来源子表)</th>
                 <th class="py-3 px-2.5 whitespace-nowrap">后台货号 (offer_id)</th>
+                <th class="py-3 px-2.5 whitespace-nowrap">创建日期</th>
                 <th class="py-3 px-2.5 whitespace-nowrap text-right">当前最高价</th>
                 <th class="py-3 px-2.5 whitespace-nowrap text-right">当前划线价</th>
                 <th class="py-3 px-2.5 whitespace-nowrap">匹配子表 SKU</th>
@@ -942,6 +991,7 @@
                 </th>
                 <th class="py-3 px-2.5 whitespace-nowrap text-right min-w-[128px]">新划线价 (可改)</th>
                 <th class="py-3 px-2.5 whitespace-nowrap text-right">最高价差 (新-现)</th>
+                <th class="py-3 px-2.5 whitespace-nowrap">促销状态</th>
                 <th class="py-3 px-2.5 whitespace-nowrap text-center">状态</th>
                 <th class="py-3 px-3 whitespace-nowrap text-center">操作</th>
               </tr>
@@ -1549,7 +1599,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.18</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.19</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1557,7 +1607,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.18（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.19（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700"><strong>「多店铺分表改价」完整对齐第一页全部功能且严格隔离不冲突：</strong>新增促销状态筛选、<strong>「识别促销」</strong>、<strong>「加入我的促销」</strong>（复用弹窗并支持 <code>multisheet</code> 独立源）、<strong>创建日期筛选栏</strong>（含全部/今天/近7天/近30天/近90天快捷预设与日期排序）、<strong>「清除选中 (N)」</strong>、<strong>「导出未匹配 (N)」</strong>，并在表格补齐「创建日期」与「促销状态」两列；所有状态与操作均使用独立 <code>ms*</code> 命名空间，不与第一页/第二页冲突。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v4.18</strong></div>
           <p class="text-slate-700"><strong>修复价差显示为 0.00 及价差筛选失效问题：</strong>修正「多店铺分表改价」和「卖出记录匹配」页中 <code>calcPriceDiff</code> 返回对象被误当数字比较的 bug，统一复用 <code>renderDiffHtml()</code>（支持涨跌着色与划线价差悬停提示），同步修复「需涨价 / 需降价 / 持平」筛选与导出价差列；并在子表绑定卡片上新增实时<strong>「命中 M / 总SKU」</strong>统计，一眼排查各店铺匹配率与 <code>@ / - / #</code> 后缀差异。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1739,7 +1793,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '4.18';
+      const APP_VERSION = '4.19';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -1805,7 +1859,7 @@
         msOptions: { ignoreAtSuffix: false, ignoreDashPrefix: false, ignoreHashSuffix: false, keepCurrentOldPrice: false },
         msPricingByStore: {}, // storeId -> [{ sku, targetPrice, strikePrice, sheetName }]
         msRows: [],
-        msFilters: { storeId: 'all', status: 'all', diff: 'all', onlyBadStrike: false, search: '', page: 1, pageSize: 100 },
+        msFilters: { storeId: 'all', status: 'all', diff: 'all', promo: 'all', dateFrom: '', dateTo: '', sortDate: 'default', onlyBadStrike: false, search: '', page: 1, pageSize: 100 },
         salesFilters: {
           storeId: 'all',
           status: 'all',
@@ -5199,8 +5253,8 @@
         let spSourceTab = 'workbench';
         window.__openSellerPromoForTab = (tab) => {
           if (!state.stores.length) { showToast('请先添加至少一个店铺 API', 'warning'); return; }
-          spSourceTab = tab === 'sales' ? 'sales' : 'workbench';
-          const list = spSourceTab === 'sales' ? getFilteredSalesRecords() : getFilteredProducts();
+          spSourceTab = tab === 'sales' ? 'sales' : (tab === 'multisheet' ? 'multisheet' : 'workbench');
+          const list = spSourceTab === 'sales' ? getFilteredSalesRecords() : (spSourceTab === 'multisheet' ? getFilteredMsRows() : getFilteredProducts());
           const hasSelected = list.some(p => p.selected);
           document.getElementById('sp-scope').value = hasSelected ? 'selected' : 'filtered';
           document.getElementById('sp-result-box').classList.add('hidden');
@@ -5217,9 +5271,25 @@
               offerId: r.sku
             }));
           }
+          if (spSourceTab === 'multisheet') {
+            return getFilteredMsRows();
+          }
           return getFilteredProducts();
         };
         const getSpTargetStore = () => {
+          if (spSourceTab === 'multisheet') {
+            const sid = state.msFilters.storeId;
+            if (sid && sid !== 'all') {
+              const st = state.stores.find(s => s.id === sid);
+              if (st) return st;
+            }
+            const rows = getSpPoolRows();
+            if (rows.length) {
+              const hit = state.stores.find(s => s.id === rows[0].storeId);
+              if (hit) return hit;
+            }
+            return state.stores[0] || null;
+          }
           if (spSourceTab === 'sales') {
             const sName = state.salesFilters.storeId;
             if (sName !== 'all') {
@@ -7528,6 +7598,12 @@
               offerId: p.offerId,
               productId: p.productId || null,
               ozonSku: p.ozonSku || '',
+              createdAt: p.createdAt || prev?.createdAt || '',
+              promoStatus: prev?.promoStatus || p.promoStatus || 'none',
+              promoOfficial: prev?.promoOfficial ?? !!p.promoOfficial,
+              promoSeller: prev?.promoSeller ?? !!p.promoSeller,
+              promoTitles: prev?.promoTitles || (Array.isArray(p.promoTitles) ? [...p.promoTitles] : []),
+              sellerPromoDiscount: prev?.sellerPromoDiscount ?? (p.sellerPromoDiscount ?? null),
               currentMaxPrice: p.currentMaxPrice ?? null,
               currentOldPrice: p.currentOldPrice ?? null,
               matchedSku: prev?.matchedSku || null,
@@ -7748,13 +7824,134 @@
         showToast(`分表改价完成：成功 ${ok} 条${fail ? `，失败 ${fail} 条` : ''}`, fail ? 'warning' : 'success');
       }
 
+      async function fetchPromotionsForMs() {
+        if (state.isJobRunning) { showToast('已有任务正在进行中，请稍候', 'warning'); return; }
+        const target = getFilteredMsRows();
+        if (!target.length) { showToast('当前分表视图为空，请先载入商品', 'warning'); return; }
+        const byStore = new Map();
+        target.forEach(r => {
+          const st = state.stores.find(s => s.id === r.storeId);
+          if (!st) return;
+          if (!byStore.has(st.id)) byStore.set(st.id, { store: st, rows: [] });
+          byStore.get(st.id).rows.push(r);
+        });
+        if (!byStore.size) { showToast('未找到匹配的店铺 API', 'warning'); return; }
+
+        state.isJobRunning = true;
+        let hitOfficial = 0, hitSeller = 0;
+        const entries = Array.from(byStore.values());
+        updateProgress(true, '正在识别分表商品促销状态...', 0, `共 ${entries.length} 个店铺`);
+
+        for (let i = 0; i < entries.length; i++) {
+          const { store, rows } = entries[i];
+          const officialMap = new Map();
+          const sellerMap = new Map();
+          try {
+            const actRes = await ozonGet(store, '/v1/actions');
+            const actions = actRes?.result || [];
+            for (const act of actions) {
+              try {
+                let offset = 0;
+                while (true) {
+                  const pr = await ozonPost(store, '/v1/actions/products', { action_id: act.id, limit: 1000, offset });
+                  const list = pr?.result?.products || [];
+                  list.forEach(item => {
+                    const pid = String(item.id || '');
+                    if (!pid) return;
+                    if (!officialMap.has(pid)) officialMap.set(pid, []);
+                    officialMap.get(pid).push(act.title || `活动#${act.id}`);
+                  });
+                  if (list.length < 1000) break;
+                  offset += 1000;
+                }
+              } catch (_) {}
+            }
+            try {
+              const sListRes = await ozonPost(store, '/v1/seller-actions/list', { limit: 100 });
+              const sActs = (typeof extractSellerActionsFromResponse === 'function')
+                ? extractSellerActionsFromResponse(sListRes)
+                : (sListRes?.result?.actions || sListRes?.actions || []);
+              for (const sa of sActs) {
+                const aid = sa.id ?? sa.action_id;
+                if (!aid) continue;
+                try {
+                  let sOff = 0;
+                  while (true) {
+                    const sp = await ozonPost(store, '/v1/seller-actions/products', { action_id: aid, limit: 1000, offset: sOff });
+                    const sItems = sp?.result?.products || sp?.products || [];
+                    sItems.forEach(it => {
+                      const oid = normalizeKey(it.offer_id || it.sku || '');
+                      const pid = String(it.product_id || it.id || '');
+                      const rec = { name: sa.title || sa.name || `卖家活动#${aid}`, disc: it.discount ?? it.discount_percent ?? null };
+                      if (oid) { if (!sellerMap.has(oid)) sellerMap.set(oid, []); sellerMap.get(oid).push(rec); }
+                      if (pid) { if (!sellerMap.has(`pid:${pid}`)) sellerMap.set(`pid:${pid}`, []); sellerMap.get(`pid:${pid}`).push(rec); }
+                    });
+                    if (sItems.length < 1000) break;
+                    sOff += 1000;
+                  }
+                } catch (_) {}
+              }
+            } catch (_) {}
+            rows.forEach(r => {
+              const pid = r.productId ? String(r.productId) : '';
+              const offTitles = pid ? (officialMap.get(pid) || []) : [];
+              const sHits = sellerMap.get(normalizeKey(r.offerId)) || (pid ? sellerMap.get(`pid:${pid}`) : null) || [];
+              const titles = [...offTitles, ...sHits.map(x => x.name)];
+              r.promoOfficial = offTitles.length > 0;
+              r.promoSeller = sHits.length > 0;
+              r.promoTitles = [...new Set(titles)];
+              r.sellerPromoDiscount = sHits.length && sHits[0].disc !== null ? Number(sHits[0].disc) : null;
+              if (r.promoOfficial && r.promoSeller) { r.promoStatus = 'both'; hitOfficial++; hitSeller++; }
+              else if (r.promoOfficial) { r.promoStatus = 'official'; hitOfficial++; }
+              else if (r.promoSeller) { r.promoStatus = 'seller'; hitSeller++; }
+              else { r.promoStatus = 'none'; }
+            });
+          } catch (err) {
+            addLog('error', `分表识别促销失败 · ${store.name}`, err.message);
+          }
+          updateProgress(true, '正在识别分表商品促销状态...', ((i + 1) / entries.length) * 100, `已完成 ${i + 1}/${entries.length} 个店铺`);
+        }
+
+        state.isJobRunning = false;
+        updateProgress(false);
+        markDirty('multisheet');
+        scheduleSave(true, 'multisheet');
+        renderMsTable();
+        showToast(`促销识别完成：官方促销 ${hitOfficial} 条，卖家促销 ${hitSeller} 条`, 'success');
+      }
+
+      function exportUnmatchedMsResults() {
+        const rows = getFilteredMsRows().filter(r => r.matchStatus !== 'matched');
+        if (!rows.length) { showToast('当前筛选下没有未匹配的 SKU', 'info'); return; }
+        if (!window.XLSX) { showToast('导出组件未就绪', 'warning'); return; }
+        const data = rows.map(r => ({
+          '所属店铺': r.storeName,
+          '来源子表': r.sheetName,
+          '后台货号(offer_id)': r.offerId,
+          '创建日期': formatDateYMD(r.createdAt) || '',
+          '当前最高价': r.currentMaxPrice ?? '',
+          '当前划线价': r.currentOldPrice ?? '',
+          '促销状态': getPromoLabel(r.promoStatus),
+          '原因': '当前子表未找到匹配SKU'
+        }));
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '未匹配SKU');
+        XLSX.writeFile(wb, `多店铺分表_未匹配SKU_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        showToast(`已导出 ${rows.length} 条未匹配 SKU`, 'success');
+      }
+
       function getFilteredMsRows() {
         const f = state.msFilters;
         const qMeta = buildSearchMeta(f.search);
-        return state.msRows.filter(r => {
+        const rows = state.msRows.filter(r => {
           if (f.storeId !== 'all' && r.storeId !== f.storeId) return false;
           if (f.status === 'matched' && r.matchStatus !== 'matched') return false;
           if (f.status === 'unmatched' && r.matchStatus !== 'unmatched') return false;
+          if (f.promo === 'none' && (r.promoOfficial || r.promoSeller || (r.promoStatus && r.promoStatus !== 'none'))) return false;
+          if (f.promo === 'any' && !(r.promoOfficial || r.promoSeller || (r.promoStatus && r.promoStatus !== 'none'))) return false;
+          if (f.promo === 'official' && !r.promoOfficial && r.promoStatus !== 'official' && r.promoStatus !== 'both') return false;
+          if (f.promo === 'seller' && !r.promoSeller && r.promoStatus !== 'seller' && r.promoStatus !== 'both') return false;
           if (f.onlyBadStrike && calcStrikeKeepStatus(r).status !== 'must_change') return false;
           if (f.diff !== 'all') {
             const d = calcPriceDiff(r.newMaxPrice, r.currentMaxPrice);
@@ -7763,9 +7960,21 @@
             if (f.diff === 'down' && d.diff >= -0.001) return false;
             if (f.diff === 'same' && Math.abs(d.diff) > 0.001) return false;
           }
+          if (f.dateFrom || f.dateTo) {
+            const dStr = formatDateYMD(r.createdAt);
+            if (!dStr) return false;
+            if (f.dateFrom && dStr < f.dateFrom) return false;
+            if (f.dateTo && dStr > f.dateTo) return false;
+          }
           if (qMeta && !matchSearchMeta(qMeta, r.offerId, r.matchedSku, r.storeName, r.sheetName)) return false;
           return true;
         });
+        if (f.sortDate === 'desc') {
+          rows.sort((a, b) => (formatDateYMD(b.createdAt) || '').localeCompare(formatDateYMD(a.createdAt) || ''));
+        } else if (f.sortDate === 'asc') {
+          rows.sort((a, b) => (formatDateYMD(a.createdAt) || '9999-99-99').localeCompare(formatDateYMD(b.createdAt) || '9999-99-99'));
+        }
+        return rows;
       }
 
       function renderMsTable() {
@@ -7794,6 +8003,7 @@
         const syncedAll = state.msRows.filter(r => r.syncStatus === 'synced').length;
         const pendingAll = state.msRows.filter(r => r.syncStatus !== 'synced' && r.newMaxPrice !== null).length;
         const badCnt = state.msRows.filter(r => calcStrikeKeepStatus(r).status === 'must_change').length;
+        const unmatchedCnt = filtered.filter(r => r.matchStatus !== 'matched').length;
         const selCnt = filtered.filter(r => r.selected).length;
 
         const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -7805,7 +8015,10 @@
         setT('ms-stat-synced', syncedAll);
         setT('ms-stat-pending', pendingAll);
         setT('ms-bad-strike-count', badCnt);
+        setT('ms-unmatched-count', unmatchedCnt);
         setT('ms-selected-count', selCnt);
+        setT('ms-clear-selected-count', selCnt);
+        setT('ms-sort-date-label', state.msFilters.sortDate === 'desc' ? '创建日期 新→旧' : (state.msFilters.sortDate === 'asc' ? '创建日期 旧→新' : '默认排序'));
 
         const fm = document.getElementById('ms-file-meta');
         if (fm) {
@@ -7834,7 +8047,7 @@
         if (chkAll) chkAll.checked = slice.length > 0 && slice.every(r => r.selected);
 
         if (!slice.length) {
-          tbody.innerHTML = `<tr><td colspan="13" class="py-12 text-center text-slate-400 text-sm">${
+          tbody.innerHTML = `<tr><td colspan="15" class="py-12 text-center text-slate-400 text-sm">${
             !state.msSheetNames.length
               ? '请点击上方「导入多店铺价格表 (.xlsx)」上传包含各店铺子表的价格表。'
               : (!state.msRows.length ? '已解析子表，请点击「载入已拉取商品」加载对应店铺商品进行匹配。' : '当前筛选条件下暂无记录。')
@@ -7858,10 +8071,18 @@
             ? `<div class="flex items-center gap-1"><span class="text-blue-600 font-mono text-xs">${escHtml(r.matchedSku)}</span>${r.matchType === 'fuzzy' ? '<span class="px-1 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-medium">模糊</span>' : ''}</div>`
             : '<span class="text-slate-300">—</span>';
 
+          const createdStr = formatDateYMD(r.createdAt);
+          const promoTitlesTip = Array.isArray(r.promoTitles) && r.promoTitles.length ? r.promoTitles.join(' / ') : '';
+          let promoHtml = '<span class="text-slate-300">—</span>';
+          if (r.promoOfficial && r.promoSeller) promoHtml = `<span title="${escHtml(promoTitlesTip)}" class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 whitespace-nowrap">官方+卖家</span>`;
+          else if (r.promoOfficial || r.promoStatus === 'official') promoHtml = `<span title="${escHtml(promoTitlesTip)}" class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap">官方促销</span>`;
+          else if (r.promoSeller || r.promoStatus === 'seller') promoHtml = `<span title="${escHtml(promoTitlesTip)}" class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">卖家促销${r.sellerPromoDiscount ? ` -${r.sellerPromoDiscount}%` : ''}</span>`;
+
           return `<tr class="hover:bg-slate-50/70 transition" data-ms-id="${escHtml(r.id)}">
             <td class="py-2.5 px-3 text-center"><input type="checkbox" class="ms-row-check rounded border-slate-300 text-blue-600 focus:ring-blue-500" ${r.selected ? 'checked' : ''}></td>
             <td class="py-2.5 px-2.5 text-xs whitespace-nowrap"><span class="font-medium text-slate-800">${escHtml(r.storeName)}</span>${r.sheetName ? ` <span class="px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px]">${escHtml(r.sheetName)}</span>` : ''}</td>
             <td class="py-2.5 px-2.5 font-mono text-xs text-slate-800 whitespace-nowrap">${escHtml(r.offerId)}</td>
+            <td class="py-2.5 px-2.5 font-mono text-xs text-slate-500 whitespace-nowrap">${createdStr || '<span class="text-slate-300">—</span>'}</td>
             <td class="py-2.5 px-2.5 text-right font-mono text-xs text-slate-700 whitespace-nowrap">${fmtNum(r.currentMaxPrice)}</td>
             <td class="py-2.5 px-2.5 text-right font-mono text-xs text-slate-500 whitespace-nowrap">${fmtNum(r.currentOldPrice)}</td>
             <td class="py-2.5 px-2.5 whitespace-nowrap">${skuHtml}</td>
@@ -7870,6 +8091,7 @@
             <td class="py-2.5 px-2.5 text-right min-w-[116px]"><input type="number" step="0.01" class="ms-input-max w-24 px-2 py-1 text-right font-mono text-xs border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" value="${r.newMaxPrice !== null && r.newMaxPrice !== undefined ? escHtml(r.newMaxPrice) : ''}"></td>
             <td class="py-2.5 px-2.5 text-right min-w-[128px]"><input type="number" step="0.01" class="ms-input-old w-24 px-2 py-1 text-right font-mono text-xs border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" value="${r.newOldPrice !== null && r.newOldPrice !== undefined ? escHtml(r.newOldPrice) : ''}">${strikeWarnHtml}</td>
             <td class="py-2.5 px-2.5 text-right font-mono text-xs whitespace-nowrap">${diffHtml}</td>
+            <td class="py-2.5 px-2.5 text-xs whitespace-nowrap">${promoHtml}</td>
             <td class="py-2.5 px-2.5 text-center whitespace-nowrap">${statusBadge}</td>
             <td class="py-2.5 px-3 text-center whitespace-nowrap"><button type="button" class="ms-btn-sync-one px-2.5 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition">修改价格</button></td>
           </tr>`;
@@ -7939,7 +8161,23 @@
         document.getElementById('ms-btn-apply-mapping')?.addEventListener('click', () => parseBoundSheetsFromWorkbook(true));
         document.getElementById('ms-btn-pull-from-p1')?.addEventListener('click', () => pullMsProductsFromPage1(true));
         document.getElementById('ms-btn-fetch-live')?.addEventListener('click', fetchLivePricesForMs);
+        document.getElementById('ms-btn-fetch-promos')?.addEventListener('click', fetchPromotionsForMs);
+        document.getElementById('ms-btn-open-seller-promo')?.addEventListener('click', () => {
+          if (typeof window.__openSellerPromoForTab === 'function') window.__openSellerPromoForTab('multisheet');
+        });
         document.getElementById('ms-btn-rematch')?.addEventListener('click', () => runMsMatching(true));
+        document.getElementById('ms-btn-export-unmatched')?.addEventListener('click', exportUnmatchedMsResults);
+        document.getElementById('ms-btn-clear-selected')?.addEventListener('click', () => {
+          const toRemove = new Set(getFilteredMsRows().filter(r => r.selected).map(r => r.id));
+          if (!toRemove.size) { showToast('请先勾选要清除的商品行', 'warning'); return; }
+          state.msRows = state.msRows.filter(r => !toRemove.has(r.id));
+          markDirty('multisheet');
+          scheduleSave(true, 'multisheet');
+          renderMsBindings();
+          renderMsTable();
+          updateCounters();
+          showToast(`已从分表视图清除 ${toRemove.size} 条选中记录（不影响第一页/第二页）`, 'info');
+        });
         document.getElementById('btn-open-bulk-adjust-ms')?.addEventListener('click', () => openBulkAdjustModal('multisheet'));
         document.getElementById('ms-btn-export')?.addEventListener('click', exportMsResults);
 
@@ -7994,6 +8232,35 @@
         document.getElementById('ms-filter-store')?.addEventListener('change', e => { state.msFilters.storeId = e.target.value; state.msFilters.page = 1; renderMsTable(); });
         document.getElementById('ms-filter-status')?.addEventListener('change', e => { state.msFilters.status = e.target.value; state.msFilters.page = 1; renderMsTable(); });
         document.getElementById('ms-filter-diff')?.addEventListener('change', e => { state.msFilters.diff = e.target.value; state.msFilters.page = 1; renderMsTable(); });
+        document.getElementById('ms-filter-promo')?.addEventListener('change', e => { state.msFilters.promo = e.target.value; state.msFilters.page = 1; renderMsTable(); });
+        document.getElementById('ms-filter-date-from')?.addEventListener('change', e => { state.msFilters.dateFrom = e.target.value || ''; state.msFilters.page = 1; renderMsTable(); });
+        document.getElementById('ms-filter-date-to')?.addEventListener('change', e => { state.msFilters.dateTo = e.target.value || ''; state.msFilters.page = 1; renderMsTable(); });
+        document.querySelectorAll('.ms-date-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const preset = btn.dataset.msDatePreset;
+            const today = new Date();
+            const fmt = d => d.toISOString().slice(0, 10);
+            let from = '', to = '';
+            if (preset === 'today') { from = to = fmt(today); }
+            else if (preset === '7d') { const d = new Date(today); d.setDate(d.getDate() - 6); from = fmt(d); to = fmt(today); }
+            else if (preset === '30d') { const d = new Date(today); d.setDate(d.getDate() - 29); from = fmt(d); to = fmt(today); }
+            else if (preset === '90d') { const d = new Date(today); d.setDate(d.getDate() - 89); from = fmt(d); to = fmt(today); }
+            state.msFilters.dateFrom = from;
+            state.msFilters.dateTo = to;
+            const df = document.getElementById('ms-filter-date-from');
+            const dt = document.getElementById('ms-filter-date-to');
+            if (df) df.value = from;
+            if (dt) dt.value = to;
+            state.msFilters.page = 1;
+            renderMsTable();
+          });
+        });
+        document.getElementById('ms-btn-sort-date')?.addEventListener('click', () => {
+          const cur = state.msFilters.sortDate;
+          state.msFilters.sortDate = cur === 'default' ? 'desc' : (cur === 'desc' ? 'asc' : 'default');
+          state.msFilters.page = 1;
+          renderMsTable();
+        });
 
         let msSearchTimer = null;
         const msSearchEl = document.getElementById('ms-filter-search');
@@ -8057,8 +8324,11 @@
             if (!rec) return;
             if (e.target.classList.contains('ms-row-check')) {
               rec.selected = e.target.checked;
-              const el = document.getElementById('ms-selected-count');
-              if (el) el.textContent = getFilteredMsRows().filter(r => r.selected).length;
+              const cnt = getFilteredMsRows().filter(r => r.selected).length;
+              const el1 = document.getElementById('ms-selected-count');
+              const el2 = document.getElementById('ms-clear-selected-count');
+              if (el1) el1.textContent = cnt;
+              if (el2) el2.textContent = cnt;
             } else if (e.target.classList.contains('ms-input-max')) {
               rec.newMaxPrice = parseNum(e.target.value);
               rec.edited = true; rec.syncStatus = 'idle';
