@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小林的Lotmi定价匹配与同步工作台 v4.16</title>
+  <title>小林的Lotmi定价匹配与同步工作台 v4.17</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">小林的Lotmi定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.16</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.17</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -163,6 +163,11 @@
           <i data-lucide="trending-up" class="w-4 h-4"></i>
           <span>卖出记录匹配</span>
           <span id="badge-sales" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
+        </button>
+        <button type="button" data-tab="multisheet" class="tab-btn whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2.5 text-sm rounded-t-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          <span>多店铺分表改价</span>
+          <span id="badge-multisheet" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
         </button>
         <button type="button" data-tab="pricing" class="tab-btn whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2.5 text-sm rounded-t-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50">
           <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -738,6 +743,223 @@
             </select>
             <button type="button" id="sales-prev-page" class="px-2.5 py-1 border border-slate-300 rounded bg-white hover:bg-slate-50 disabled:opacity-40">上一页</button>
             <button type="button" id="sales-next-page" class="px-2.5 py-1 border border-slate-300 rounded bg-white hover:bg-slate-50 disabled:opacity-40">下一页</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: Multi-Sheet Per-Store Pricing (v4.17) -->
+    <section id="panel-multisheet" class="hidden space-y-4">
+      <!-- Isolated Summary Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500">已绑定子表 / 总子表</p>
+            <p class="text-xl font-bold text-slate-900 mt-0.5 num-input"><span id="ms-stat-bound" class="text-indigo-600">0</span> <span class="text-sm font-medium text-slate-400">/ <span id="ms-stat-sheets">0</span></span></p>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="layers" class="w-4.5 h-4.5"></i>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500">分表已加载定价 SKU</p>
+            <p id="ms-stat-sku-total" class="text-xl font-bold text-slate-900 mt-0.5 num-input">0</p>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="file-spreadsheet" class="w-4.5 h-4.5"></i>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500">已匹配 / 当前视图</p>
+            <p class="text-xl font-bold text-slate-900 mt-0.5 num-input"><span id="ms-stat-matched" class="text-blue-600">0</span> <span class="text-sm font-medium text-slate-400">/ <span id="ms-stat-view">0</span></span></p>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="git-compare" class="w-4.5 h-4.5"></i>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500">已同步 / 待提交</p>
+            <p class="text-xl font-bold text-slate-900 mt-0.5 num-input"><span id="ms-stat-synced" class="text-emerald-600">0</span> <span class="text-sm font-medium text-slate-400">/ <span id="ms-stat-pending">0</span></span></p>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="refresh-cw" class="w-4.5 h-4.5"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+        <!-- Filters -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="ms-filter-store" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <option value="all">全部已绑定店铺 (0)</option>
+          </select>
+          <select id="ms-filter-status" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <option value="all">全部匹配状态</option>
+            <option value="matched">已匹配子表</option>
+            <option value="unmatched">未匹配子表</option>
+          </select>
+          <select id="ms-filter-diff" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <option value="all">全部价差</option>
+            <option value="up">需涨价 (新 &gt; 现)</option>
+            <option value="down">需降价 (新 &lt; 现)</option>
+            <option value="same">持平 (新 = 现)</option>
+          </select>
+          <div class="relative flex-1 min-w-[220px]">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="ms-filter-search" type="text" placeholder="搜货号/SKU/店铺，支持粘贴批量搜..." class="w-full pl-9 pr-16 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <span id="ms-filter-search-count" class="hidden absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold pointer-events-none"></span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="ms-file-input" class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition whitespace-nowrap shadow-sm">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>导入多店铺价格表 (.xlsx)</span>
+          </label>
+          <input id="ms-file-input" type="file" accept=".xlsx,.xls" class="hidden">
+
+          <button type="button" id="ms-btn-toggle-mapping" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition whitespace-nowrap">
+            <i data-lucide="settings-2" class="w-4 h-4"></i>
+            <span>子表映射与表头</span>
+          </button>
+
+          <button type="button" id="ms-btn-pull-from-p1" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition whitespace-nowrap" title="只读复制第一页已拉取的对应店铺商品列表（不修改第一页）">
+            <i data-lucide="copy" class="w-4 h-4 text-slate-500"></i>
+            <span>载入已拉取商品</span>
+          </button>
+
+          <button type="button" id="ms-btn-fetch-live" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition whitespace-nowrap" title="从 OZON API 实时拉取已绑定店铺的当前最高价与划线价">
+            <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+            <span>拉取实时价格</span>
+          </button>
+
+          <button type="button" id="ms-btn-bad-strike" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition whitespace-nowrap">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            <span>不可沿用 (<span id="ms-bad-strike-count">0</span>)</span>
+          </button>
+
+          <button type="button" id="ms-btn-rematch" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-lg transition whitespace-nowrap">
+            <i data-lucide="git-compare" class="w-4 h-4"></i>
+            <span>执行匹配</span>
+          </button>
+
+          <button type="button" id="ms-btn-batch-sync" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition whitespace-nowrap shadow-sm">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>批量修改价格 (<span id="ms-selected-count">0</span>)</span>
+          </button>
+
+          <button type="button" id="ms-btn-export" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition whitespace-nowrap">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>导出结果</span>
+          </button>
+
+          <button type="button" id="ms-btn-clear" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition whitespace-nowrap">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>清空本页</span>
+          </button>
+        </div>
+
+        <!-- Status & Fuzzy / Strike Options -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 border-t border-slate-100 pt-2">
+          <span id="ms-file-meta" class="font-medium text-slate-700">尚未导入多店铺价格表（支持「一店一子表」的 .xlsx / .xls，只解析已绑定店铺子表）</span>
+          <div class="flex flex-wrap items-center gap-4">
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+              <input type="checkbox" id="ms-opt-fuzzy-at" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+              <span>忽略@后缀</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+              <input type="checkbox" id="ms-opt-fuzzy-dash" class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+              <span>忽略前缀-</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+              <input type="checkbox" id="ms-opt-fuzzy-hash" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+              <span>忽略#后缀</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+              <input type="checkbox" id="ms-opt-keep-old" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+              <span>沿用当前划线价（自动跳过不可沿用）</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Collapsible Sheet <-> Store Binding & Header Mapping -->
+        <div id="ms-mapping-box" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-800">子表 ↔ 店铺绑定 与 表头设置</h3>
+              <p class="text-xs text-slate-500 mt-0.5">系统已自动按子表名（如 <code>TTHM</code> ↔ <code>OZ-TTHM</code>）匹配你添加了 API 的店铺，可手动微调或取消勾选跳过未用子表。</p>
+            </div>
+            <button type="button" id="ms-btn-apply-mapping" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>应用映射并解析已绑定子表</span>
+            </button>
+          </div>
+          <datalist id="ms-header-datalist"></datalist>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <label class="space-y-1">
+              <span class="font-medium text-slate-700">SKU 列名</span>
+              <input id="ms-col-sku" list="ms-header-datalist" type="text" value="SKU 名称" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </label>
+            <label class="space-y-1">
+              <span class="font-medium text-slate-700">目标售价列名</span>
+              <input id="ms-col-target" list="ms-header-datalist" type="text" value="目标售价" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </label>
+            <label class="space-y-1">
+              <span class="font-medium text-slate-700">建议划线价列名</span>
+              <input id="ms-col-strike" list="ms-header-datalist" type="text" value="建议划线价" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </label>
+          </div>
+          <div id="ms-sheet-binding-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1 max-h-60 overflow-y-auto custom-scrollbar"></div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <th class="py-3 px-3 w-10 text-center">
+                  <input type="checkbox" id="ms-check-all" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                </th>
+                <th class="py-3 px-2.5 whitespace-nowrap">所属店铺 (来源子表)</th>
+                <th class="py-3 px-2.5 whitespace-nowrap">后台货号 (offer_id)</th>
+                <th class="py-3 px-2.5 whitespace-nowrap text-right">当前最高价</th>
+                <th class="py-3 px-2.5 whitespace-nowrap text-right">当前划线价</th>
+                <th class="py-3 px-2.5 whitespace-nowrap">匹配子表 SKU</th>
+                <th class="py-3 px-2.5 whitespace-nowrap text-right">子表目标售价</th>
+                <th class="py-3 px-2.5 whitespace-nowrap text-right">子表建议划线价</th>
+                <th class="py-2 px-2.5 whitespace-nowrap text-right min-w-[116px]">
+                  <div>新最高价 (可改)</div>
+                  <button type="button" id="btn-open-bulk-adjust-ms" class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-blue-600 hover:text-blue-800 hover:underline cursor-pointer" title="基于「当前最高价」做加减乘除，一键更新到「新最高价」">
+                    <span>±×÷ 按现价调价</span>
+                  </button>
+                </th>
+                <th class="py-3 px-2.5 whitespace-nowrap text-right min-w-[128px]">新划线价 (可改)</th>
+                <th class="py-3 px-2.5 whitespace-nowrap text-right">最高价差 (新-现)</th>
+                <th class="py-3 px-2.5 whitespace-nowrap text-center">状态</th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="ms-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <div id="ms-page-info">共 0 条记录</div>
+          <div class="flex items-center gap-2">
+            <select id="ms-page-size" class="px-2 py-1 border border-slate-300 rounded bg-white">
+              <option value="50">50 条/页</option>
+              <option value="100" selected>100 条/页</option>
+              <option value="200">200 条/页</option>
+              <option value="500">500 条/页</option>
+            </select>
+            <button type="button" id="ms-prev-page" class="px-2.5 py-1 border border-slate-300 rounded bg-white hover:bg-slate-50 disabled:opacity-40">上一页</button>
+            <button type="button" id="ms-next-page" class="px-2.5 py-1 border border-slate-300 rounded bg-white hover:bg-slate-50 disabled:opacity-40">下一页</button>
           </div>
         </div>
       </div>
@@ -1327,7 +1549,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.16</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.17</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1335,7 +1557,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.16（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.17（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700">新增独立标签页 <strong>「多店铺分表改价」</strong>（专门针对「一店一子表、不同店铺同货号不同价」的价格表）：上传一次 <code>.xlsx</code> 自动识别全部子表并绑定店铺 API，只解析已绑定店铺子表并按店铺严格隔离存价（绝不串价），完整支持自定义表头、三种模糊匹配（<code>@ / # / 前缀-</code>）、批量 SKU 搜索、划线价沿用校验、<code>±×÷</code> 按现价调价及 API 改价。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v4.16</strong></div>
           <p class="text-slate-700"><strong>彻底修复删除店铺 API 后滞留「未分配店铺」数据的问题：</strong>删除店铺时立即标记并落盘清除该店铺的 <code>productsByStore</code> 与促销历史（不再漏写 IndexedDB）；同时在页面加载时自动清理历史遗留的孤儿店铺数据。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1509,7 +1735,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '4.16';
+      const APP_VERSION = '4.17';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -1568,6 +1794,14 @@
           keepCurrentOldPrice: false
         },
         salesRecords: [],
+        msFileName: '',
+        msSheetNames: [],
+        msSheetBindings: {}, // sheetName -> { storeId: string, enabled: boolean }
+        msColMap: { sku: 'SKU 名称', target: '目标售价', strike: '建议划线价' },
+        msOptions: { ignoreAtSuffix: false, ignoreDashPrefix: false, ignoreHashSuffix: false, keepCurrentOldPrice: false },
+        msPricingByStore: {}, // storeId -> [{ sku, targetPrice, strikePrice, sheetName }]
+        msRows: [],
+        msFilters: { storeId: 'all', status: 'all', diff: 'all', onlyBadStrike: false, search: '', page: 1, pageSize: 100 },
         salesFilters: {
           storeId: 'all',
           status: 'all',
@@ -1659,12 +1893,14 @@
       let dirtyProducts = false;
       let dirtyPromoHist = false;
       let dirtySales = false;
+      let dirtyMultisheet = false;
 
       function markDirty(what = 'all') {
         if (what === 'all' || what === 'pricing') dirtyPricing = true;
         if (what === 'all' || what === 'products') dirtyProducts = true;
         if (what === 'all' || what === 'promo') dirtyPromoHist = true;
         if (what === 'all' || what === 'sales') dirtySales = true;
+        if (what === 'all' || what === 'multisheet') dirtyMultisheet = true;
       }
 
       function scheduleSave(immediate = false, scope = '') {
@@ -1722,6 +1958,18 @@
           if (dirtyPromoHist) {
             dirtyPromoHist = false;
             await idbSet('promoHistoryByStore', state.promoHistoryByStore);
+          }
+          if (dirtyMultisheet) {
+            dirtyMultisheet = false;
+            await idbSet('multisheetData', {
+              msFileName: state.msFileName,
+              msSheetNames: state.msSheetNames,
+              msSheetBindings: state.msSheetBindings,
+              msColMap: state.msColMap,
+              msOptions: state.msOptions,
+              msPricingByStore: state.msPricingByStore,
+              msRows: state.msRows
+            });
           }
           if (dirtySales) {
             dirtySales = false;
@@ -1831,6 +2079,23 @@
               }
               updateCounters();
               if (state.activeTab === 'pricing') renderPricingTable();
+            }
+          });
+
+          // Stage 5: Load saved multisheet pricing data
+          idbGet('multisheetData').then(msData => {
+            if (msData && typeof msData === 'object') {
+              if (msData.msFileName) state.msFileName = msData.msFileName;
+              if (Array.isArray(msData.msSheetNames)) state.msSheetNames = msData.msSheetNames;
+              if (msData.msSheetBindings && typeof msData.msSheetBindings === 'object') state.msSheetBindings = msData.msSheetBindings;
+              if (msData.msColMap) state.msColMap = { ...state.msColMap, ...msData.msColMap };
+              if (msData.msOptions) state.msOptions = { ...state.msOptions, ...msData.msOptions };
+              if (msData.msPricingByStore && typeof msData.msPricingByStore === 'object') state.msPricingByStore = msData.msPricingByStore;
+              if (Array.isArray(msData.msRows)) state.msRows = msData.msRows;
+              syncMsControls();
+              renderMsBindings();
+              renderMsTable();
+              updateCounters();
             }
           });
 
@@ -2158,11 +2423,11 @@
         document.querySelectorAll('.tab-btn').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.tab === tab);
         });
-        ['workbench', 'sales', 'pricing', 'stores', 'logs'].forEach(name => {
+        ['workbench', 'sales', 'multisheet', 'pricing', 'stores', 'logs'].forEach(name => {
           document.getElementById(`panel-${name}`).classList.toggle('hidden', name !== tab);
         });
         const topStrip = document.getElementById('top-summary-strip');
-        if (topStrip) topStrip.classList.toggle('hidden', tab === 'sales');
+        if (topStrip) topStrip.classList.toggle('hidden', tab === 'sales' || tab === 'multisheet');
         refreshIcons();
       }
 
@@ -4057,6 +4322,8 @@
         document.getElementById('badge-logs').textContent = state.logs.length;
         const badgeSales = document.getElementById('badge-sales');
         if (badgeSales) badgeSales.textContent = (typeof getAuthorizedSalesRecords === 'function') ? getAuthorizedSalesRecords().length : state.salesRecords.length;
+        const badgeMs = document.getElementById('badge-multisheet');
+        if (badgeMs) badgeMs.textContent = state.msRows.length;
 
         const clearBtnLabel = document.getElementById('clear-store-btn-label');
         if (state.filters.storeId === 'all') {
@@ -6962,7 +7229,7 @@
 
       function getBaPool() {
         const scope = document.getElementById('ba-scope')?.value || 'selected';
-        const base = baSourceTab === 'sales' ? getFilteredSalesRecords() : getFilteredProducts();
+        const base = baSourceTab === 'sales' ? getFilteredSalesRecords() : (baSourceTab === 'multisheet' ? getFilteredMsRows() : getFilteredProducts());
         return scope === 'selected' ? base.filter(r => r.selected) : base;
       }
 
@@ -7010,12 +7277,12 @@
       }
 
       function openBulkAdjustModal(tab) {
-        baSourceTab = tab === 'sales' ? 'sales' : 'workbench';
+        baSourceTab = tab === 'sales' ? 'sales' : (tab === 'multisheet' ? 'multisheet' : 'workbench');
         const modal = document.getElementById('bulk-adjust-modal');
         if (!modal) return;
         const badge = document.getElementById('ba-tab-badge');
-        if (badge) badge.textContent = baSourceTab === 'sales' ? '卖出记录匹配' : '匹配改价工作台';
-        const list = baSourceTab === 'sales' ? getFilteredSalesRecords() : getFilteredProducts();
+        if (badge) badge.textContent = baSourceTab === 'sales' ? '卖出记录匹配' : (baSourceTab === 'multisheet' ? '多店铺分表改价' : '匹配改价工作台');
+        const list = baSourceTab === 'sales' ? getFilteredSalesRecords() : (baSourceTab === 'multisheet' ? getFilteredMsRows() : getFilteredProducts());
         const hasSelected = list.some(r => r.selected);
         const scopeSel = document.getElementById('ba-scope');
         if (scopeSel) scopeSel.value = hasSelected ? 'selected' : 'filtered';
@@ -7064,7 +7331,7 @@
           }
           const pool = getBaPool();
           let updated = 0, isolated = 0;
-          const keepOld = baSourceTab === 'sales' ? !!state.salesOptions.keepCurrentOldPrice : !!state.keepCurrentOldPrice;
+          const keepOld = baSourceTab === 'sales' ? !!state.salesOptions.keepCurrentOldPrice : (baSourceTab === 'multisheet' ? !!state.msOptions.keepCurrentOldPrice : !!state.keepCurrentOldPrice);
 
           pool.forEach(r => {
             const next = calcAdjustedPrice(r.currentMaxPrice, op, val, roundMode);
@@ -7092,6 +7359,10 @@
             markDirty('sales');
             scheduleSave(true, 'sales');
             renderSalesTable();
+          } else if (baSourceTab === 'multisheet') {
+            markDirty('multisheet');
+            scheduleSave(true, 'multisheet');
+            renderMsTable();
           } else {
             markDirty('products');
             scheduleSave(true, 'products');
@@ -7103,10 +7374,717 @@
         });
       }
 
+
+      // ---------- Multi-Sheet Per-Store Pricing (v4.17) ----------
+      let msRawWorkbook = null;
+
+      function autoMatchSheetToStore(sheetName) {
+        const sn = String(sheetName || '').trim().toLowerCase();
+        if (!sn || !state.stores.length) return '';
+        let hit = state.stores.find(s => String(s.name || '').trim().toLowerCase() === sn);
+        if (hit) return hit.id;
+        hit = state.stores.find(s => {
+          const st = String(s.name || '').trim().toLowerCase();
+          return st && (st.includes(sn) || sn.includes(st));
+        });
+        return hit ? hit.id : '';
+      }
+
+      function syncMsControls() {
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        setVal('ms-col-sku', state.msColMap.sku);
+        setVal('ms-col-target', state.msColMap.target);
+        setVal('ms-col-strike', state.msColMap.strike);
+        const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+        setChk('ms-opt-fuzzy-at', state.msOptions.ignoreAtSuffix);
+        setChk('ms-opt-fuzzy-dash', state.msOptions.ignoreDashPrefix);
+        setChk('ms-opt-fuzzy-hash', state.msOptions.ignoreHashSuffix);
+        setChk('ms-opt-keep-old', state.msOptions.keepCurrentOldPrice);
+      }
+
+      function renderMsBindings() {
+        const box = document.getElementById('ms-sheet-binding-list');
+        if (!box) return;
+        if (!state.msSheetNames.length) {
+          box.innerHTML = '<div class="text-xs text-slate-400 col-span-full py-2">请先点击「导入多店铺价格表 (.xlsx)」读取子表列表。</div>';
+          return;
+        }
+        const storeOpts = state.stores.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)}</option>`).join('');
+        box.innerHTML = state.msSheetNames.map(name => {
+          const b = state.msSheetBindings[name] || { storeId: '', enabled: false };
+          const boundCnt = b.storeId && state.msPricingByStore[b.storeId]
+            ? state.msPricingByStore[b.storeId].length
+            : 0;
+          return `<div class="flex items-center gap-2 p-2 rounded-lg border ${b.enabled && b.storeId ? 'bg-indigo-50/60 border-indigo-200' : 'bg-white border-slate-200'} text-xs">
+            <input type="checkbox" class="ms-bind-chk rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" data-sheet="${escHtml(name)}" ${b.enabled ? 'checked' : ''}>
+            <span class="font-mono font-semibold text-slate-800 truncate flex-1" title="${escHtml(name)}">${escHtml(name)}</span>
+            <select class="ms-bind-store px-2 py-1 border border-slate-300 rounded bg-white text-xs max-w-[130px]" data-sheet="${escHtml(name)}">
+              <option value="">跳过不解析</option>
+              ${storeOpts}
+            </select>
+            ${boundCnt ? `<span class="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1 py-0.5 shrink-0">${boundCnt}</span>` : ''}
+          </div>`;
+        }).join('');
+        // Apply selected store values after render
+        box.querySelectorAll('.ms-bind-store').forEach(sel => {
+          const sn = sel.dataset.sheet;
+          sel.value = state.msSheetBindings[sn]?.storeId || '';
+        });
+      }
+
+      function parseBoundSheetsFromWorkbook(showNotice = true) {
+        if (!msRawWorkbook) {
+          if (showNotice) showToast('请先重新选择并导入多店铺 .xlsx 文件', 'warning');
+          return;
+        }
+        const skuCol = (document.getElementById('ms-col-sku')?.value || '').trim() || 'SKU 名称';
+        const targetCol = (document.getElementById('ms-col-target')?.value || '').trim() || '目标售价';
+        const strikeCol = (document.getElementById('ms-col-strike')?.value || '').trim() || '建议划线价';
+        state.msColMap = { sku: skuCol, target: targetCol, strike: strikeCol };
+
+        const newPricingByStore = {};
+        let parsedSheets = 0;
+        let totalSkus = 0;
+        const headersSeen = new Set();
+
+        state.msSheetNames.forEach(sheetName => {
+          const b = state.msSheetBindings[sheetName];
+          if (!b || !b.enabled || !b.storeId) return;
+          const ws = msRawWorkbook.Sheets[sheetName];
+          if (!ws) return;
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          if (rows.length < 2) return;
+          const headers = rows[0].map(h => String(h ?? '').trim());
+          headers.forEach(h => { if (h) headersSeen.add(h); });
+          const iSku = headers.findIndex(h => h.toLowerCase() === skuCol.toLowerCase());
+          const iTarget = headers.findIndex(h => h.toLowerCase() === targetCol.toLowerCase());
+          const iStrike = headers.findIndex(h => h.toLowerCase() === strikeCol.toLowerCase());
+          if (iSku < 0) return;
+
+          const list = [];
+          for (let i = 1; i < rows.length; i++) {
+            const cols = rows[i];
+            const sku = String(cols[iSku] ?? '').trim();
+            if (!sku) continue;
+            list.push({
+              sku,
+              targetPrice: iTarget >= 0 ? parseNum(cols[iTarget]) : null,
+              strikePrice: iStrike >= 0 ? parseNum(cols[iStrike]) : null,
+              sheetName
+            });
+          }
+          newPricingByStore[b.storeId] = (newPricingByStore[b.storeId] || []).concat(list);
+          parsedSheets++;
+          totalSkus += list.length;
+        });
+
+        const dl = document.getElementById('ms-header-datalist');
+        if (dl) {
+          dl.innerHTML = Array.from(headersSeen).map(h => `<option value="${escHtml(h)}"></option>`).join('');
+        }
+
+        state.msPricingByStore = newPricingByStore;
+        // Auto-seed msRows from Page 1 snapshot for newly bound stores if msRows is empty
+        if (!state.msRows.length) {
+          pullMsProductsFromPage1(false);
+        }
+        runMsMatching(false);
+        markDirty('multisheet');
+        scheduleSave(true, 'multisheet');
+        renderMsBindings();
+        renderMsTable();
+        updateCounters();
+        if (showNotice) {
+          showToast(`已解析 ${parsedSheets} 个已绑定子表，共加载 ${totalSkus} 条分店 SKU（未绑定子表已跳过）`, 'success');
+        }
+      }
+
+      function pullMsProductsFromPage1(showNotice = true) {
+        const boundStoreIds = Object.keys(state.msPricingByStore);
+        if (!boundStoreIds.length) {
+          if (showNotice) showToast('请先导入多店铺价格表并绑定至少一个店铺子表', 'warning');
+          return;
+        }
+        const prevMap = new Map();
+        state.msRows.forEach(r => prevMap.set(`${r.storeId}::${r.offerId}`, r));
+
+        const nextRows = [];
+        boundStoreIds.forEach(storeId => {
+          const store = state.stores.find(s => s.id === storeId);
+          if (!store) return;
+          const srcProds = state.productsByStore[storeId] || [];
+          const sheetTag = (state.msPricingByStore[storeId]?.[0]?.sheetName) || '';
+          srcProds.forEach(p => {
+            const k = `${storeId}::${p.offerId}`;
+            const prev = prevMap.get(k);
+            nextRows.push({
+              id: `ms_${storeId}_${p.offerId}`,
+              storeId,
+              storeName: store.name,
+              sheetName: prev?.sheetName || sheetTag,
+              offerId: p.offerId,
+              productId: p.productId || null,
+              ozonSku: p.ozonSku || '',
+              currentMaxPrice: p.currentMaxPrice ?? null,
+              currentOldPrice: p.currentOldPrice ?? null,
+              matchedSku: prev?.matchedSku || null,
+              matchType: prev?.matchType || '',
+              tableTargetPrice: prev?.tableTargetPrice ?? null,
+              tableStrikePrice: prev?.tableStrikePrice ?? null,
+              matchStatus: prev?.matchStatus || 'unmatched',
+              newMaxPrice: prev?.edited ? prev.newMaxPrice : null,
+              newOldPrice: prev?.edited ? prev.newOldPrice : null,
+              edited: !!prev?.edited,
+              selected: !!prev?.selected,
+              syncStatus: prev?.syncStatus || 'idle',
+              syncMessage: prev?.syncMessage || ''
+            });
+          });
+        });
+
+        state.msRows = nextRows;
+        state.msFilters.page = 1;
+        runMsMatching(false);
+        markDirty('multisheet');
+        scheduleSave(true, 'multisheet');
+        renderMsTable();
+        updateCounters();
+        if (showNotice) {
+          showToast(`已从第一页载入 ${nextRows.length} 条已绑定店铺商品（只读副本，互不影响）`, nextRows.length ? 'success' : 'warning');
+        }
+      }
+
+      function runMsMatching(showNotice = true) {
+        if (!state.msRows.length) {
+          if (showNotice) showToast('当前没有商品，请先点「载入已拉取商品」或「拉取实时价格」', 'warning');
+          renderMsTable();
+          updateCounters();
+          return;
+        }
+        const useAt = !!state.msOptions.ignoreAtSuffix;
+        const useDash = !!state.msOptions.ignoreDashPrefix;
+        const useHash = !!state.msOptions.ignoreHashSuffix;
+        const useCombo = (useAt ? 1 : 0) + (useDash ? 1 : 0) + (useHash ? 1 : 0) >= 2;
+
+        // Build per-store isolated pricing lookups — zero cross-store leakage!
+        const lookupByStore = new Map();
+        Object.keys(state.msPricingByStore).forEach(storeId => {
+          const list = state.msPricingByStore[storeId] || [];
+          const exact = new Map();
+          const atM = useAt ? new Map() : null;
+          const hashM = useHash ? new Map() : null;
+          const dashM = useDash ? new Map() : null;
+          const comboM = useCombo ? new Map() : null;
+          list.forEach(r => {
+            exact.set(normalizeKey(r.sku), r);
+            if (atM) { const k = stripAtSuffix(r.sku); if (k && !atM.has(k)) atM.set(k, r); }
+            if (hashM) { const k = stripHashSuffix(r.sku); if (k && !hashM.has(k)) hashM.set(k, r); }
+            if (dashM) { const k = stripDashPrefix(r.sku); if (k && !dashM.has(k)) dashM.set(k, r); }
+            if (comboM) { const k = applyFuzzyKey(r.sku, useAt, useDash, useHash); if (k && !comboM.has(k)) comboM.set(k, r); }
+          });
+          lookupByStore.set(storeId, { exact, atM, hashM, dashM, comboM });
+        });
+
+        let matched = 0, fuzzy = 0, isolated = 0;
+        state.msRows.forEach(r => {
+          const maps = lookupByStore.get(r.storeId);
+          let hit = null, isFuzzy = false;
+          if (maps) {
+            hit = maps.exact.get(normalizeKey(r.offerId)) || null;
+            if (!hit && maps.atM) { const k = stripAtSuffix(r.offerId); if (k) { hit = maps.atM.get(k) || null; if (hit) isFuzzy = true; } }
+            if (!hit && maps.hashM) { const k = stripHashSuffix(r.offerId); if (k) { hit = maps.hashM.get(k) || null; if (hit) isFuzzy = true; } }
+            if (!hit && maps.dashM) { const k = stripDashPrefix(r.offerId); if (k) { hit = maps.dashM.get(k) || null; if (hit) isFuzzy = true; } }
+            if (!hit && maps.comboM) { const k = applyFuzzyKey(r.offerId, useAt, useDash, useHash); if (k) { hit = maps.comboM.get(k) || null; if (hit) isFuzzy = true; } }
+          }
+          if (hit) {
+            r.matchedSku = hit.sku;
+            r.sheetName = hit.sheetName || r.sheetName;
+            r.matchType = isFuzzy ? 'fuzzy' : 'exact';
+            r.tableTargetPrice = hit.targetPrice;
+            r.tableStrikePrice = hit.strikePrice;
+            r.matchStatus = 'matched';
+            if (!r.edited) {
+              r.newMaxPrice = hit.targetPrice;
+              if (state.msOptions.keepCurrentOldPrice) {
+                const chk = calcStrikeKeepStatus(r);
+                if (chk.status === 'ok' && r.currentOldPrice !== null && r.currentOldPrice !== undefined) r.newOldPrice = r.currentOldPrice;
+                else { r.newOldPrice = hit.strikePrice; if (chk.status === 'must_change') isolated++; }
+              } else {
+                r.newOldPrice = hit.strikePrice;
+              }
+            }
+            matched++;
+            if (isFuzzy) fuzzy++;
+          } else {
+            r.matchedSku = null;
+            r.matchType = '';
+            r.tableTargetPrice = null;
+            r.tableStrikePrice = null;
+            r.matchStatus = 'unmatched';
+            if (!r.edited) { r.newMaxPrice = null; r.newOldPrice = null; }
+          }
+        });
+
+        markDirty('multisheet');
+        scheduleSave(false, 'multisheet');
+        renderMsTable();
+        updateCounters();
+        if (showNotice) {
+          const extra = [];
+          if (fuzzy) extra.push(`模糊命中 ${fuzzy} 条`);
+          if (isolated) extra.push(`已隔离不可沿用 ${isolated} 条`);
+          showToast(`分表匹配完成：命中 ${matched}/${state.msRows.length}${extra.length ? '（' + extra.join('，') + '）' : ''}`, 'success');
+        }
+      }
+
+      async function fetchLivePricesForMs() {
+        if (state.isJobRunning) { showToast('已有任务正在进行中，请稍候', 'warning'); return; }
+        const target = getFilteredMsRows();
+        if (!target.length) { showToast('请先点「载入已拉取商品」', 'warning'); return; }
+        const byStore = new Map();
+        target.forEach(r => {
+          const st = state.stores.find(s => s.id === r.storeId);
+          if (!st) return;
+          if (!byStore.has(st.id)) byStore.set(st.id, { store: st, rows: [] });
+          byStore.get(st.id).rows.push(r);
+        });
+        if (!byStore.size) { showToast('未找到匹配的店铺 API', 'warning'); return; }
+
+        state.isJobRunning = true;
+        let updated = 0;
+        const entries = Array.from(byStore.values());
+        updateProgress(true, '正在拉取多店铺分表实时价格...', 0, `共 ${entries.length} 个店铺`);
+        for (let i = 0; i < entries.length; i++) {
+          const { store, rows } = entries[i];
+          const offerIds = [...new Set(rows.map(r => r.offerId).filter(Boolean))];
+          const priceMap = new Map();
+          try {
+            for (const chunk of chunkArray(offerIds, 1000)) {
+              const pData = await ozonPost(store, '/v5/product/info/prices', { filter: { offer_id: chunk, visibility: 'ALL' }, limit: 1000 });
+              (pData?.items || []).forEach(it => { if (it.offer_id) priceMap.set(String(it.offer_id), it); });
+            }
+            rows.forEach(r => {
+              const pi = priceMap.get(r.offerId);
+              if (pi?.price) {
+                if (pi.product_id) r.productId = pi.product_id;
+                r.currentMaxPrice = parseNum(pi.price.price);
+                r.currentOldPrice = parseNum(pi.price.old_price);
+                updated++;
+              }
+            });
+          } catch (err) {
+            addLog('error', `分表拉取实时价失败 · ${store.name}`, err.message);
+          }
+          updateProgress(true, '正在拉取多店铺分表实时价格...', ((i + 1) / entries.length) * 100, `已完成 ${i + 1}/${entries.length} 个店铺`);
+        }
+        state.isJobRunning = false;
+        updateProgress(false);
+        markDirty('multisheet');
+        scheduleSave(true, 'multisheet');
+        renderMsTable();
+        showToast(`已刷新 ${updated} 条实时价格`, 'success');
+      }
+
+      async function syncMsPricesToApi(rows) {
+        if (state.isJobRunning) { showToast('已有任务正在进行中，请稍候', 'warning'); return; }
+        if (!rows.length) { showToast('请先勾选要修改价格的商品', 'warning'); return; }
+        const byStore = new Map();
+        let ok = 0, fail = 0;
+        rows.forEach(r => {
+          const st = state.stores.find(s => s.id === r.storeId);
+          if (!st) { r.syncStatus = 'error'; r.syncMessage = '未找到店铺 API'; fail++; return; }
+          const pVal = parseNum(r.newMaxPrice);
+          const oldVal = parseNum(r.newOldPrice);
+          if (pVal === null) { r.syncStatus = 'error'; r.syncMessage = '新最高价为空'; fail++; return; }
+          const entry = { offer_id: r.offerId, price: String(pVal.toFixed(2)), currency_code: st.currency || 'CNY' };
+          if (oldVal !== null) entry.old_price = String(oldVal.toFixed(2));
+          if (r.productId) entry.product_id = Number(r.productId);
+          if (!byStore.has(st.id)) byStore.set(st.id, { store: st, items: [] });
+          byStore.get(st.id).items.push({ row: r, entry });
+        });
+        const tasks = [];
+        for (const { store, items } of byStore.values()) chunkArray(items, 1000).forEach(chunk => tasks.push({ store, chunk }));
+        if (!tasks.length) { renderMsTable(); showToast(`无法提交：${fail} 条记录无效`, 'warning'); return; }
+
+        state.isJobRunning = true;
+        let done = 0;
+        updateProgress(true, '正在同步多店铺分表改价...', 0, `共 ${tasks.length} 个批次`);
+        await runConcurrent(tasks.map(({ store, chunk }) => async () => {
+          try {
+            const data = await ozonPost(store, '/v1/product/import/prices', { prices: chunk.map(x => x.entry) });
+            const results = data?.result || [];
+            chunk.forEach(({ row, entry }, idx) => {
+              const rItem = results.find(x => x.offer_id === row.offerId) || results[idx];
+              if (rItem && rItem.updated === false && Array.isArray(rItem.errors) && rItem.errors.length) {
+                row.syncStatus = 'error';
+                row.syncMessage = rItem.errors.map(e => e.message || e.code).join('; ');
+                fail++;
+              } else {
+                row.syncStatus = 'synced';
+                row.syncMessage = '已同步';
+                row.currentMaxPrice = parseNum(entry.price);
+                if (entry.old_price !== undefined) row.currentOldPrice = parseNum(entry.old_price);
+                ok++;
+              }
+            });
+          } catch (err) {
+            chunk.forEach(({ row }) => { row.syncStatus = 'error'; row.syncMessage = err.message; fail++; });
+            addLog('error', `分表改价失败 · ${store.name}`, err.message);
+          } finally {
+            done++;
+            updateProgress(true, '正在同步多店铺分表改价...', (done / tasks.length) * 100, `批次 ${done}/${tasks.length}`);
+          }
+        }), 3);
+        state.isJobRunning = false;
+        updateProgress(false);
+        markDirty('multisheet');
+        scheduleSave(true, 'multisheet');
+        renderMsTable();
+        updateCounters();
+        showToast(`分表改价完成：成功 ${ok} 条${fail ? `，失败 ${fail} 条` : ''}`, fail ? 'warning' : 'success');
+      }
+
+      function getFilteredMsRows() {
+        const f = state.msFilters;
+        const qMeta = buildSearchMeta(f.search);
+        return state.msRows.filter(r => {
+          if (f.storeId !== 'all' && r.storeId !== f.storeId) return false;
+          if (f.status === 'matched' && r.matchStatus !== 'matched') return false;
+          if (f.status === 'unmatched' && r.matchStatus !== 'unmatched') return false;
+          if (f.onlyBadStrike && calcStrikeKeepStatus(r).status !== 'must_change') return false;
+          if (f.diff !== 'all') {
+            const d = calcPriceDiff(r.newMaxPrice, r.currentMaxPrice);
+            if (d === null) return false;
+            if (f.diff === 'up' && d <= 0.001) return false;
+            if (f.diff === 'down' && d >= -0.001) return false;
+            if (f.diff === 'same' && Math.abs(d) > 0.001) return false;
+          }
+          if (qMeta && !matchSearchMeta(qMeta, r.offerId, r.matchedSku, r.storeName, r.sheetName)) return false;
+          return true;
+        });
+      }
+
+      function renderMsTable() {
+        const tbody = document.getElementById('ms-tbody');
+        if (!tbody) return;
+
+        // Store filter options
+        const sel = document.getElementById('ms-filter-store');
+        if (sel) {
+          const counts = new Map();
+          state.msRows.forEach(r => counts.set(r.storeId, (counts.get(r.storeId) || 0) + 1));
+          const prev = state.msFilters.storeId;
+          sel.innerHTML = `<option value="all">全部已绑定店铺 (${state.msRows.length})</option>` +
+            Array.from(counts.entries()).map(([sid, cnt]) => {
+              const st = state.stores.find(s => s.id === sid);
+              return `<option value="${escHtml(sid)}">${escHtml(st ? st.name : sid)} · ${cnt}件</option>`;
+            }).join('');
+          if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+          else { state.msFilters.storeId = 'all'; sel.value = 'all'; }
+        }
+
+        const boundSheets = state.msSheetNames.filter(n => state.msSheetBindings[n]?.enabled && state.msSheetBindings[n]?.storeId).length;
+        const totalSkus = Object.values(state.msPricingByStore).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
+        const filtered = getFilteredMsRows();
+        const matchedAll = state.msRows.filter(r => r.matchStatus === 'matched').length;
+        const syncedAll = state.msRows.filter(r => r.syncStatus === 'synced').length;
+        const pendingAll = state.msRows.filter(r => r.syncStatus !== 'synced' && r.newMaxPrice !== null).length;
+        const badCnt = state.msRows.filter(r => calcStrikeKeepStatus(r).status === 'must_change').length;
+        const selCnt = filtered.filter(r => r.selected).length;
+
+        const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setT('ms-stat-bound', boundSheets);
+        setT('ms-stat-sheets', state.msSheetNames.length);
+        setT('ms-stat-sku-total', totalSkus);
+        setT('ms-stat-matched', matchedAll);
+        setT('ms-stat-view', filtered.length);
+        setT('ms-stat-synced', syncedAll);
+        setT('ms-stat-pending', pendingAll);
+        setT('ms-bad-strike-count', badCnt);
+        setT('ms-selected-count', selCnt);
+
+        const fm = document.getElementById('ms-file-meta');
+        if (fm) {
+          fm.textContent = state.msFileName
+            ? `已导入：${state.msFileName}（识别 ${state.msSheetNames.length} 个子表，已绑定 ${boundSheets} 个店铺，加载 ${totalSkus} 条分店 SKU）`
+            : '尚未导入多店铺价格表（支持「一店一子表」的 .xlsx / .xls，只解析已绑定店铺子表）';
+        }
+        const badBtn = document.getElementById('ms-btn-bad-strike');
+        if (badBtn) {
+          badBtn.className = state.msFilters.onlyBadStrike
+            ? 'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-rose-600 border border-rose-600 rounded-lg hover:bg-rose-700 transition whitespace-nowrap shadow-sm'
+            : 'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition whitespace-nowrap';
+        }
+
+        const ps = state.msFilters.pageSize || 100;
+        const totalPages = Math.max(1, Math.ceil(filtered.length / ps));
+        if (state.msFilters.page > totalPages) state.msFilters.page = totalPages;
+        const page = state.msFilters.page;
+        const slice = filtered.slice((page - 1) * ps, page * ps);
+        setT('ms-page-info', `共 ${filtered.length} 条（第 ${page} / ${totalPages} 页）`);
+        const prevBtn = document.getElementById('ms-prev-page');
+        const nextBtn = document.getElementById('ms-next-page');
+        if (prevBtn) prevBtn.disabled = page <= 1;
+        if (nextBtn) nextBtn.disabled = page >= totalPages;
+        const chkAll = document.getElementById('ms-check-all');
+        if (chkAll) chkAll.checked = slice.length > 0 && slice.every(r => r.selected);
+
+        if (!slice.length) {
+          tbody.innerHTML = `<tr><td colspan="13" class="py-12 text-center text-slate-400 text-sm">${
+            !state.msSheetNames.length
+              ? '请点击上方「导入多店铺价格表 (.xlsx)」上传包含各店铺子表的价格表。'
+              : (!state.msRows.length ? '已解析子表，请点击「载入已拉取商品」加载对应店铺商品进行匹配。' : '当前筛选条件下暂无记录。')
+          }</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = slice.map(r => {
+          const diff = calcPriceDiff(r.newMaxPrice, r.currentMaxPrice);
+          let diffHtml = '<span class="text-slate-300">—</span>';
+          if (diff !== null) {
+            const pct = r.currentMaxPrice ? ((diff / r.currentMaxPrice) * 100).toFixed(1) : '0.0';
+            if (diff > 0.001) diffHtml = `<span class="text-emerald-600 font-medium">+${diff.toFixed(2)} (+${pct}%)</span>`;
+            else if (diff < -0.001) diffHtml = `<span class="text-rose-600 font-medium">${diff.toFixed(2)} (${pct}%)</span>`;
+            else diffHtml = `<span class="text-slate-500">0.00 (0.0%)</span>`;
+          }
+          const strikeChk = calcStrikeKeepStatus(r);
+          const strikeWarnHtml = strikeChk.status === 'must_change'
+            ? `<div class="mt-1 text-right"><span title="${escHtml(strikeChk.tip)}" class="inline-block px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-medium whitespace-nowrap">${escHtml(strikeChk.label)}</span></div>`
+            : '';
+          let statusBadge = '';
+          if (r.syncStatus === 'synced') statusBadge = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">已同步</span>';
+          else if (r.syncStatus === 'error') statusBadge = `<span title="${escHtml(r.syncMessage)}" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">失败</span>`;
+          else if (r.matchStatus === 'matched') statusBadge = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">已匹配</span>';
+          else statusBadge = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">未匹配</span>';
+
+          const skuHtml = r.matchedSku
+            ? `<div class="flex items-center gap-1"><span class="text-blue-600 font-mono text-xs">${escHtml(r.matchedSku)}</span>${r.matchType === 'fuzzy' ? '<span class="px-1 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-medium">模糊</span>' : ''}</div>`
+            : '<span class="text-slate-300">—</span>';
+
+          return `<tr class="hover:bg-slate-50/70 transition" data-ms-id="${escHtml(r.id)}">
+            <td class="py-2.5 px-3 text-center"><input type="checkbox" class="ms-row-check rounded border-slate-300 text-blue-600 focus:ring-blue-500" ${r.selected ? 'checked' : ''}></td>
+            <td class="py-2.5 px-2.5 text-xs whitespace-nowrap"><span class="font-medium text-slate-800">${escHtml(r.storeName)}</span>${r.sheetName ? ` <span class="px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px]">${escHtml(r.sheetName)}</span>` : ''}</td>
+            <td class="py-2.5 px-2.5 font-mono text-xs text-slate-800 whitespace-nowrap">${escHtml(r.offerId)}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono text-xs text-slate-700 whitespace-nowrap">${fmtNum(r.currentMaxPrice)}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono text-xs text-slate-500 whitespace-nowrap">${fmtNum(r.currentOldPrice)}</td>
+            <td class="py-2.5 px-2.5 whitespace-nowrap">${skuHtml}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono text-xs text-slate-700 whitespace-nowrap">${fmtNum(r.tableTargetPrice)}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono text-xs text-slate-500 whitespace-nowrap">${fmtNum(r.tableStrikePrice)}</td>
+            <td class="py-2.5 px-2.5 text-right min-w-[116px]"><input type="number" step="0.01" class="ms-input-max w-24 px-2 py-1 text-right font-mono text-xs border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" value="${r.newMaxPrice !== null && r.newMaxPrice !== undefined ? escHtml(r.newMaxPrice) : ''}"></td>
+            <td class="py-2.5 px-2.5 text-right min-w-[128px]"><input type="number" step="0.01" class="ms-input-old w-24 px-2 py-1 text-right font-mono text-xs border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" value="${r.newOldPrice !== null && r.newOldPrice !== undefined ? escHtml(r.newOldPrice) : ''}">${strikeWarnHtml}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono text-xs whitespace-nowrap">${diffHtml}</td>
+            <td class="py-2.5 px-2.5 text-center whitespace-nowrap">${statusBadge}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap"><button type="button" class="ms-btn-sync-one px-2.5 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition">修改价格</button></td>
+          </tr>`;
+        }).join('');
+      }
+
+      function exportMsResults() {
+        const rows = getFilteredMsRows();
+        if (!rows.length) { showToast('暂无可导出的分表数据', 'warning'); return; }
+        if (!window.XLSX) { showToast('导出组件未就绪', 'warning'); return; }
+        const data = rows.map(r => {
+          const chk = calcStrikeKeepStatus(r);
+          return {
+            '所属店铺': r.storeName,
+            '来源子表': r.sheetName,
+            '后台货号(offer_id)': r.offerId,
+            '当前最高价': r.currentMaxPrice ?? '',
+            '当前划线价': r.currentOldPrice ?? '',
+            '匹配子表SKU': r.matchedSku || '',
+            '匹配方式': r.matchType === 'fuzzy' ? '模糊' : (r.matchType === 'exact' ? '精确' : ''),
+            '子表目标售价': r.tableTargetPrice ?? '',
+            '子表建议划线价': r.tableStrikePrice ?? '',
+            '新最高价': r.newMaxPrice ?? '',
+            '新划线价': r.newOldPrice ?? '',
+            '划线价沿用校验': chk.status === 'must_change' ? chk.label : (chk.status === 'ok' ? '可沿用' : ''),
+            '同步状态': r.syncStatus === 'synced' ? '已同步' : (r.syncStatus === 'error' ? `失败:${r.syncMessage}` : '待处理')
+          };
+        });
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '多店铺分表改价');
+        XLSX.writeFile(wb, `多店铺分表改价_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        showToast(`已导出 ${rows.length} 条结果`, 'success');
+      }
+
+      function initMultisheetEvents() {
+        document.getElementById('ms-file-input')?.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          if (!window.XLSX) { showToast('Excel 解析库未就绪，请稍后重试', 'warning'); return; }
+          try {
+            const buf = await file.arrayBuffer();
+            msRawWorkbook = XLSX.read(new Uint8Array(buf), { type: 'array', cellText: true });
+            state.msFileName = file.name;
+            state.msSheetNames = msRawWorkbook.SheetNames || [];
+            const nextBindings = {};
+            state.msSheetNames.forEach(sn => {
+              const prev = state.msSheetBindings[sn];
+              const autoId = (prev?.storeId && state.stores.some(s => s.id === prev.storeId)) ? prev.storeId : autoMatchSheetToStore(sn);
+              nextBindings[sn] = { storeId: autoId, enabled: !!autoId };
+            });
+            state.msSheetBindings = nextBindings;
+            renderMsBindings();
+            document.getElementById('ms-mapping-box')?.classList.remove('hidden');
+            parseBoundSheetsFromWorkbook(true);
+          } catch (err) {
+            showToast(`解析多店铺价格表失败：${err.message}`, 'error');
+          }
+        });
+
+        document.getElementById('ms-btn-toggle-mapping')?.addEventListener('click', () => {
+          document.getElementById('ms-mapping-box')?.classList.toggle('hidden');
+        });
+        document.getElementById('ms-btn-apply-mapping')?.addEventListener('click', () => parseBoundSheetsFromWorkbook(true));
+        document.getElementById('ms-btn-pull-from-p1')?.addEventListener('click', () => pullMsProductsFromPage1(true));
+        document.getElementById('ms-btn-fetch-live')?.addEventListener('click', fetchLivePricesForMs);
+        document.getElementById('ms-btn-rematch')?.addEventListener('click', () => runMsMatching(true));
+        document.getElementById('btn-open-bulk-adjust-ms')?.addEventListener('click', () => openBulkAdjustModal('multisheet'));
+        document.getElementById('ms-btn-export')?.addEventListener('click', exportMsResults);
+
+        document.getElementById('ms-sheet-binding-list')?.addEventListener('change', (e) => {
+          const sn = e.target.dataset.sheet;
+          if (!sn) return;
+          if (!state.msSheetBindings[sn]) state.msSheetBindings[sn] = { storeId: '', enabled: false };
+          if (e.target.classList.contains('ms-bind-chk')) {
+            state.msSheetBindings[sn].enabled = e.target.checked;
+          } else if (e.target.classList.contains('ms-bind-store')) {
+            state.msSheetBindings[sn].storeId = e.target.value;
+            state.msSheetBindings[sn].enabled = !!e.target.value;
+            renderMsBindings();
+          }
+          markDirty('multisheet');
+          scheduleSave(false, 'multisheet');
+        });
+
+        const bindFuzzy = (id, key) => {
+          document.getElementById(id)?.addEventListener('change', (e) => {
+            state.msOptions[key] = e.target.checked;
+            runMsMatching(true);
+          });
+        };
+        bindFuzzy('ms-opt-fuzzy-at', 'ignoreAtSuffix');
+        bindFuzzy('ms-opt-fuzzy-dash', 'ignoreDashPrefix');
+        bindFuzzy('ms-opt-fuzzy-hash', 'ignoreHashSuffix');
+
+        document.getElementById('ms-opt-keep-old')?.addEventListener('change', (e) => {
+          const checked = e.target.checked;
+          state.msOptions.keepCurrentOldPrice = checked;
+          let kept = 0, isolated = 0;
+          state.msRows.forEach(r => {
+            if (r.matchStatus !== 'matched') return;
+            if (checked) {
+              const chk = calcStrikeKeepStatus(r);
+              if (chk.status === 'ok' && r.currentOldPrice !== null && r.currentOldPrice !== undefined) { r.newOldPrice = r.currentOldPrice; kept++; }
+              else { r.newOldPrice = r.tableStrikePrice; if (chk.status === 'must_change') isolated++; }
+            } else r.newOldPrice = r.tableStrikePrice;
+          });
+          markDirty('multisheet');
+          scheduleSave(false, 'multisheet');
+          renderMsTable();
+          if (checked) showToast(`已开启沿用当前划线价：沿用 ${kept} 条，自动隔离不可沿用 ${isolated} 条`, 'info');
+        });
+
+        document.getElementById('ms-btn-bad-strike')?.addEventListener('click', () => {
+          state.msFilters.onlyBadStrike = !state.msFilters.onlyBadStrike;
+          state.msFilters.page = 1;
+          renderMsTable();
+        });
+        document.getElementById('ms-filter-store')?.addEventListener('change', e => { state.msFilters.storeId = e.target.value; state.msFilters.page = 1; renderMsTable(); });
+        document.getElementById('ms-filter-status')?.addEventListener('change', e => { state.msFilters.status = e.target.value; state.msFilters.page = 1; renderMsTable(); });
+        document.getElementById('ms-filter-diff')?.addEventListener('change', e => { state.msFilters.diff = e.target.value; state.msFilters.page = 1; renderMsTable(); });
+
+        let msSearchTimer = null;
+        const msSearchEl = document.getElementById('ms-filter-search');
+        const runMsSearch = (val, immediate = false) => {
+          state.msFilters.search = val;
+          state.msFilters.page = 1;
+          updateSearchCountBadge('ms-filter-search-count', val);
+          if (msSearchTimer) clearTimeout(msSearchTimer);
+          if (immediate) renderMsTable();
+          else msSearchTimer = setTimeout(() => renderMsTable(), 160);
+        };
+        msSearchEl?.addEventListener('input', e => runMsSearch(e.target.value, false));
+        msSearchEl?.addEventListener('keydown', e => { if (e.key === 'Enter') runMsSearch(e.target.value, true); });
+        msSearchEl?.addEventListener('paste', e => {
+          const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+          const toks = parseBatchSearchTokens(text);
+          if (toks.length >= 2) {
+            e.preventDefault();
+            const formatted = toks.join('，');
+            msSearchEl.value = formatted;
+            runMsSearch(formatted, true);
+            showToast(`已自动用「，」分隔并搜索 ${toks.length} 个关键词`, 'success');
+          }
+        });
+
+        document.getElementById('ms-page-size')?.addEventListener('change', e => { state.msFilters.pageSize = Number(e.target.value) || 100; state.msFilters.page = 1; renderMsTable(); });
+        document.getElementById('ms-prev-page')?.addEventListener('click', () => { if (state.msFilters.page > 1) { state.msFilters.page--; renderMsTable(); } });
+        document.getElementById('ms-next-page')?.addEventListener('click', () => { state.msFilters.page++; renderMsTable(); });
+        document.getElementById('ms-check-all')?.addEventListener('change', e => {
+          const checked = e.target.checked;
+          const filtered = getFilteredMsRows();
+          const ps = state.msFilters.pageSize || 100;
+          const p = state.msFilters.page;
+          filtered.slice((p - 1) * ps, p * ps).forEach(r => { r.selected = checked; });
+          renderMsTable();
+        });
+        document.getElementById('ms-btn-batch-sync')?.addEventListener('click', () => syncMsPricesToApi(getFilteredMsRows().filter(r => r.selected)));
+        document.getElementById('ms-btn-clear')?.addEventListener('click', () => {
+          openConfirm('清空多店铺分表数据', '确定清空当前「多店铺分表改价」页的全部子表与商品数据吗？（完全不影响前两页）', () => {
+            msRawWorkbook = null;
+            state.msFileName = '';
+            state.msSheetNames = [];
+            state.msSheetBindings = {};
+            state.msPricingByStore = {};
+            state.msRows = [];
+            renderMsBindings();
+            renderMsTable();
+            updateCounters();
+            markDirty('multisheet');
+            scheduleSave(true, 'multisheet');
+            showToast('已清空多店铺分表数据', 'info');
+          });
+        });
+
+        const tbody = document.getElementById('ms-tbody');
+        if (tbody) {
+          tbody.addEventListener('change', e => {
+            const tr = e.target.closest('tr[data-ms-id]');
+            if (!tr) return;
+            const rec = state.msRows.find(x => x.id === tr.dataset.msId);
+            if (!rec) return;
+            if (e.target.classList.contains('ms-row-check')) {
+              rec.selected = e.target.checked;
+              const el = document.getElementById('ms-selected-count');
+              if (el) el.textContent = getFilteredMsRows().filter(r => r.selected).length;
+            } else if (e.target.classList.contains('ms-input-max')) {
+              rec.newMaxPrice = parseNum(e.target.value);
+              rec.edited = true; rec.syncStatus = 'idle';
+              markDirty('multisheet'); scheduleSave(false, 'multisheet'); renderMsTable();
+            } else if (e.target.classList.contains('ms-input-old')) {
+              rec.newOldPrice = parseNum(e.target.value);
+              rec.edited = true; rec.syncStatus = 'idle';
+              markDirty('multisheet'); scheduleSave(false, 'multisheet'); renderMsTable();
+            }
+          });
+          tbody.addEventListener('click', e => {
+            if (!e.target.classList.contains('ms-btn-sync-one')) return;
+            const tr = e.target.closest('tr[data-ms-id]');
+            if (!tr) return;
+            const rec = state.msRows.find(x => x.id === tr.dataset.msId);
+            if (rec) syncMsPricesToApi([rec]);
+          });
+        }
+      }
+
       (async function boot() {
         initEvents();
         initSalesEvents();
         initBulkAdjustEvents();
+        initMultisheetEvents();
         await loadPersisted();
         syncMappingInputs();
         renderLinkedFileStatus();
