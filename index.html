@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小林的Lotmi定价匹配与同步工作台 v4.17</title>
+  <title>小林的Lotmi定价匹配与同步工作台 v4.18</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -125,7 +125,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">小林的Lotmi定价匹配与同步工作台</h1>
-              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.17</button>
+              <button id="btn-version-badge" type="button" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer shrink-0" title="点击查看版本更新记录">v4.18</button>
               <button id="btn-check-update" type="button" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0" title="检查是否有新版本"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>检查更新</span><span id="update-red-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span></button>
               <span id="persist-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -1549,7 +1549,7 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-semibold text-slate-900">版本更新记录</h3>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.17</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">当前 v4.18</span>
         </div>
         <button type="button" id="close-changelog-modal" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1557,7 +1557,11 @@
       </div>
       <div class="space-y-3 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 text-xs">
         <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100 space-y-1">
-          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.17（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <div class="flex items-center justify-between"><strong class="text-blue-700">v4.18（当前版本）</strong><span class="text-slate-400">最新</span></div>
+          <p class="text-slate-700"><strong>修复价差显示为 0.00 及价差筛选失效问题：</strong>修正「多店铺分表改价」和「卖出记录匹配」页中 <code>calcPriceDiff</code> 返回对象被误当数字比较的 bug，统一复用 <code>renderDiffHtml()</code>（支持涨跌着色与划线价差悬停提示），同步修复「需涨价 / 需降价 / 持平」筛选与导出价差列；并在子表绑定卡片上新增实时<strong>「命中 M / 总SKU」</strong>统计，一眼排查各店铺匹配率与 <code>@ / - / #</code> 后缀差异。</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-slate-800">v4.17</strong></div>
           <p class="text-slate-700">新增独立标签页 <strong>「多店铺分表改价」</strong>（专门针对「一店一子表、不同店铺同货号不同价」的价格表）：上传一次 <code>.xlsx</code> 自动识别全部子表并绑定店铺 API，只解析已绑定店铺子表并按店铺严格隔离存价（绝不串价），完整支持自定义表头、三种模糊匹配（<code>@ / # / 前缀-</code>）、批量 SKU 搜索、划线价沿用校验、<code>±×÷</code> 按现价调价及 API 改价。</p>
         </div>
         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
@@ -1735,7 +1739,7 @@
         } catch (e) {}
       });
 
-      const APP_VERSION = '4.17';
+      const APP_VERSION = '4.18';
       const IDB_NAME = 'ozon_pricing_workbench_db_v2';
       const IDB_STORE = 'kv';
       const FALLBACK_KEY = 'ozon_pricing_workbench_cfg_v2';
@@ -6677,10 +6681,10 @@
           if (f.onlyBadStrike && calcStrikeKeepStatus(r).status !== 'must_change') return false;
           if (f.diff !== 'all') {
             const d = calcPriceDiff(r.newMaxPrice, r.currentMaxPrice);
-            if (d === null) return false;
-            if (f.diff === 'up' && d <= 0.001) return false;
-            if (f.diff === 'down' && d >= -0.001) return false;
-            if (f.diff === 'same' && Math.abs(d) > 0.001) return false;
+            if (!d) return false;
+            if (f.diff === 'up' && d.diff <= 0.001) return false;
+            if (f.diff === 'down' && d.diff >= -0.001) return false;
+            if (f.diff === 'same' && Math.abs(d.diff) > 0.001) return false;
           }
           if (f.dateFrom || f.dateTo) {
             const dStr = (r.latestPayTime || '').slice(0, 10);
@@ -6795,14 +6799,7 @@
         }
 
         tbody.innerHTML = slice.map(r => {
-          const diff = calcPriceDiff(r.newMaxPrice, r.currentMaxPrice);
-          let diffHtml = '<span class="text-slate-300">—</span>';
-          if (diff !== null) {
-            const pct = r.currentMaxPrice ? ((diff / r.currentMaxPrice) * 100).toFixed(1) : '0.0';
-            if (diff > 0.001) diffHtml = `<span class="text-emerald-600 font-medium">+${diff.toFixed(2)} (+${pct}%)</span>`;
-            else if (diff < -0.001) diffHtml = `<span class="text-rose-600 font-medium">${diff.toFixed(2)} (${pct}%)</span>`;
-            else diffHtml = `<span class="text-slate-500">0.00 (0.0%)</span>`;
-          }
+          const diffHtml = renderDiffHtml(r);
 
           const strikeChk = calcStrikeKeepStatus(r);
           const strikeWarnHtml = strikeChk.status === 'must_change'
@@ -7415,6 +7412,12 @@
           const boundCnt = b.storeId && state.msPricingByStore[b.storeId]
             ? state.msPricingByStore[b.storeId].length
             : 0;
+          const matchedCnt = b.storeId
+            ? state.msRows.filter(r => r.storeId === b.storeId && r.matchStatus === 'matched').length
+            : 0;
+          const badgeCls = boundCnt
+            ? (matchedCnt > 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200')
+            : '';
           return `<div class="flex items-center gap-2 p-2 rounded-lg border ${b.enabled && b.storeId ? 'bg-indigo-50/60 border-indigo-200' : 'bg-white border-slate-200'} text-xs">
             <input type="checkbox" class="ms-bind-chk rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" data-sheet="${escHtml(name)}" ${b.enabled ? 'checked' : ''}>
             <span class="font-mono font-semibold text-slate-800 truncate flex-1" title="${escHtml(name)}">${escHtml(name)}</span>
@@ -7422,7 +7425,7 @@
               <option value="">跳过不解析</option>
               ${storeOpts}
             </select>
-            ${boundCnt ? `<span class="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1 py-0.5 shrink-0">${boundCnt}</span>` : ''}
+            ${boundCnt ? `<span class="text-[10px] border rounded px-1.5 py-0.5 shrink-0 whitespace-nowrap ${badgeCls}" title="已匹配商品数 / 子表定价 SKU 总数">${state.msRows.length ? `命中 ${matchedCnt}/${boundCnt}` : boundCnt}</span>` : ''}
           </div>`;
         }).join('');
         // Apply selected store values after render
@@ -7627,6 +7630,7 @@
 
         markDirty('multisheet');
         scheduleSave(false, 'multisheet');
+        renderMsBindings();
         renderMsTable();
         updateCounters();
         if (showNotice) {
@@ -7754,10 +7758,10 @@
           if (f.onlyBadStrike && calcStrikeKeepStatus(r).status !== 'must_change') return false;
           if (f.diff !== 'all') {
             const d = calcPriceDiff(r.newMaxPrice, r.currentMaxPrice);
-            if (d === null) return false;
-            if (f.diff === 'up' && d <= 0.001) return false;
-            if (f.diff === 'down' && d >= -0.001) return false;
-            if (f.diff === 'same' && Math.abs(d) > 0.001) return false;
+            if (!d) return false;
+            if (f.diff === 'up' && d.diff <= 0.001) return false;
+            if (f.diff === 'down' && d.diff >= -0.001) return false;
+            if (f.diff === 'same' && Math.abs(d.diff) > 0.001) return false;
           }
           if (qMeta && !matchSearchMeta(qMeta, r.offerId, r.matchedSku, r.storeName, r.sheetName)) return false;
           return true;
@@ -7839,14 +7843,7 @@
         }
 
         tbody.innerHTML = slice.map(r => {
-          const diff = calcPriceDiff(r.newMaxPrice, r.currentMaxPrice);
-          let diffHtml = '<span class="text-slate-300">—</span>';
-          if (diff !== null) {
-            const pct = r.currentMaxPrice ? ((diff / r.currentMaxPrice) * 100).toFixed(1) : '0.0';
-            if (diff > 0.001) diffHtml = `<span class="text-emerald-600 font-medium">+${diff.toFixed(2)} (+${pct}%)</span>`;
-            else if (diff < -0.001) diffHtml = `<span class="text-rose-600 font-medium">${diff.toFixed(2)} (${pct}%)</span>`;
-            else diffHtml = `<span class="text-slate-500">0.00 (0.0%)</span>`;
-          }
+          const diffHtml = renderDiffHtml(r);
           const strikeChk = calcStrikeKeepStatus(r);
           const strikeWarnHtml = strikeChk.status === 'must_change'
             ? `<div class="mt-1 text-right"><span title="${escHtml(strikeChk.tip)}" class="inline-block px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-medium whitespace-nowrap">${escHtml(strikeChk.label)}</span></div>`
@@ -7897,6 +7894,8 @@
             '子表建议划线价': r.tableStrikePrice ?? '',
             '新最高价': r.newMaxPrice ?? '',
             '新划线价': r.newOldPrice ?? '',
+            '最高价差(新-现)': (() => { const d = calcPriceDiff(r.newMaxPrice, r.currentMaxPrice); return d ? d.diff : ''; })(),
+            '涨跌幅(%)': (() => { const d = calcPriceDiff(r.newMaxPrice, r.currentMaxPrice); return d && d.pct !== null ? Number(d.pct.toFixed(2)) : ''; })(),
             '划线价沿用校验': chk.status === 'must_change' ? chk.label : (chk.status === 'ok' ? '可沿用' : ''),
             '同步状态': r.syncStatus === 'synced' ? '已同步' : (r.syncStatus === 'error' ? `失败:${r.syncMessage}` : '待处理')
           };
